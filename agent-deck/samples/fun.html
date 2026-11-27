@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sortie · fun sample</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/deck.css" />
+    <link rel="stylesheet" href="/samples/fun.css" />
+  </head>
+  <body>
+    <div id="sky" class="sky" aria-hidden="true"><i class="sun"></i><i class="moon"></i><div class="stars"></div></div>
+
+    <section class="demo">
+      <div class="demo-title">
+        <b>Fun sample</b>
+        <span>Fake agents, nothing real runs. Press a button to see an effect. The numbers match my list.</span>
+        <button id="sound" class="demo-btn sound" type="button" aria-pressed="false">🔇 Sounds off (5)</button>
+      </div>
+      <div class="demo-row">
+        <span class="demo-label">1 Stamps</span>
+        <button class="demo-btn" type="button" data-stamp="pass">PASS</button>
+        <button class="demo-btn" type="button" data-stamp="fail">FAIL</button>
+        <button class="demo-btn" type="button" data-stamp="notes">NOTES</button>
+        <span class="demo-label">2 Flow</span>
+        <button class="demo-btn hot" type="button" id="run-flow">▶ Run PM → Dev → QA</button>
+        <span class="demo-label">3 Reactions</span>
+        <button class="demo-btn" type="button" data-react="jump">Happy jump</button>
+        <button class="demo-btn" type="button" data-react="sweat">Sweat</button>
+        <button class="demo-btn" type="button" data-react="coffee">20 min: coffee</button>
+        <button class="demo-btn" type="button" data-react="messy">1 h: messy hair</button>
+      </div>
+      <div class="demo-row">
+        <span class="demo-label">4 Office</span>
+        <button class="demo-btn" type="button" id="shuffle">Send someone to work</button>
+        <span class="demo-label">Small</span>
+        <button class="demo-btn" type="button" id="demo-send">Send (paper plane)</button>
+        <button class="demo-btn" type="button" id="spend">Spend tokens (coin jar)</button>
+        <button class="demo-btn" type="button" id="ring">Ring a schedule</button>
+        <span class="tod" role="group" aria-label="Time of day">
+          <button class="demo-btn" type="button" data-sky="morning">🌅</button>
+          <button class="demo-btn" type="button" data-sky="day">☀️</button>
+          <button class="demo-btn" type="button" data-sky="evening">🌇</button>
+          <button class="demo-btn" type="button" data-sky="night">🌙</button>
+          <button class="demo-btn" type="button" data-sky="auto">Auto</button>
+        </span>
+        <button class="demo-btn hot" type="button" id="party">🎉 Party (or type "party" in search)</button>
+      </div>
+    </section>
+
+    <div class="app fun-app">
+      <aside class="side">
+        <div class="brand">
+          <span id="logo" class="logo"></span><b>Sortie</b>
+          <button id="alarm" class="iconbtn" type="button" title="Schedules" aria-label="Schedules">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5" /><path d="M5 3L2 6M19 3l3 3" /></svg>
+          </button>
+        </div>
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <input id="q" placeholder='Search (try "party")' autocomplete="off" />
+        </label>
+        <div class="list-wrap"><div id="list" class="list"></div></div>
+      </aside>
+
+      <main class="chat">
+        <header class="head"><div class="who"><span id="head-av"></span><span class="grow"><h2>senior-qa</h2><div class="status live" id="head-status">● Working · Trying it out</div></span></div></header>
+        <div id="thread" class="thread"></div>
+        <footer class="composer">
+          <div class="box-wrap">
+            <div class="box">
+              <textarea id="msg" rows="1" aria-label="Mission">Test PR 1386 against issue 575</textarea>
+              <button id="send" class="send" type="button" aria-label="Send">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></svg>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </main>
+
+      <aside class="rail office">
+        <h3>The office</h3>
+        <p class="office-hint">At work: at their desks. Free: napping. Click one to swap.</p>
+        <div id="desks" class="desks"></div>
+        <h3 class="gap">Break room</h3>
+        <div id="beanbags" class="beanbags"></div>
+      </aside>
+    </div>
+
+    <section class="flowstrip">
+      <div class="flow-head"><b>Flow board</b><span id="flow-status">Press ▶ Run PM → Dev → QA to watch the reports fly.</span></div>
+      <div id="flow" class="flow">
+        <svg id="flow-svg" class="flow-svg" aria-hidden="true"></svg>
+      </div>
+    </section>
+
+    <div id="fx" class="fx" aria-hidden="true"></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <script type="module" src="/samples/fun.js"></script>
+  </body>
+</html>

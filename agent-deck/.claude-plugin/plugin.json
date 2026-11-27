@@ -1,0 +1,6 @@
+{
+  "name": "agent-deck",
+  "version": "0.3.0",
+  "description": "A friendly command deck beside the chat: pick any of your agents, brief it, send it off and watch its missions.",
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,5 @@
+node_modules/
+*.log
+# Real keys never go in the repo; only keys.env.example does
+keys.env
+deck-data/outside-agents/*.md.local

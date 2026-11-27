@@ -1,0 +1,270 @@
+/* Attachments: the paperclip, the chips above the mission box, pictures in the chat and reports. */
+
+.box:has(.attach) {
+  padding-left: 8px;
+}
+
+.attach {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    transform 0.2s;
+}
+
+.attach:hover,
+.attach:focus-visible {
+  background: var(--soft);
+  color: var(--brand);
+  transform: rotate(-12deg);
+  outline: none;
+}
+
+.send.waiting {
+  opacity: 0.7;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.att {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 5px 6px 5px 5px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+}
+
+.att img {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.att.uploading img,
+.att.uploading .att-badge {
+  opacity: 0.5;
+  animation: att-wait 1s ease-in-out infinite alternate;
+}
+
+.att.failed {
+  box-shadow: inset 0 0 0 1.5px var(--bad);
+}
+
+.att.failed small {
+  color: var(--bad);
+}
+
+@keyframes att-wait {
+  to {
+    opacity: 1;
+  }
+}
+
+.att-text {
+  display: grid;
+  min-width: 0;
+}
+
+.att-text b,
+.att-doc span:not(.att-badge) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.att-text small,
+.att-doc small {
+  color: var(--muted);
+}
+
+.att-x {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.att-x:hover {
+  background: var(--bad);
+  color: #fff;
+}
+
+.att-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand) 14%, var(--card));
+  color: var(--brand);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.att-badge.pdf {
+  background: color-mix(in srgb, var(--bad) 14%, var(--card));
+  color: var(--bad);
+}
+
+.att-badge.text {
+  background: var(--soft);
+  color: var(--muted);
+}
+
+/* Dropping files on the chat */
+
+.chat.dropping::after {
+  content: 'Drop files to attach them';
+  position: absolute;
+  inset: 12px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--brand);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  color: var(--brand);
+  font-size: 18px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+/* Under your mission in the chat */
+
+.att-sent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.att-pic {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: zoom-in;
+}
+
+.att-pic img {
+  display: block;
+  width: 120px;
+  height: 90px;
+  border-radius: 12px;
+  background: var(--soft);
+  object-fit: cover;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: transform 0.15s;
+}
+
+.att-pic:hover img,
+.att-pic:focus-visible img {
+  transform: scale(1.04);
+}
+
+.att-pic.gone {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.att-pic small {
+  max-width: 120px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.att-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 5px 10px 5px 5px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+
+.att-doc .att-badge {
+  width: 34px;
+  height: 34px;
+}
+
+.att-doc:hover {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+/* Pictures named in a report */
+
+.report-pics {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.report-pics h4 {
+  margin: 0 0 8px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.report-grid .att-pic img {
+  width: 100%;
+  height: 100px;
+}
+
+.md a {
+  color: var(--brand);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .att.uploading img,
+  .att.uploading .att-badge {
+    animation: none;
+  }
+}

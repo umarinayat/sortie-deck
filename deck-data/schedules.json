@@ -1,0 +1,92 @@
+{
+  "schedules": [
+    {
+      "id": "s70f3160032",
+      "kind": "agent",
+      "target": "daily-update",
+      "text": "Start of day (draft). This is a scheduled, unattended run: draft only, never post anywhere. If today's start-of-day draft already exists in the deck, stop and say so in one line. Otherwise gather what is new since the last end-of-day update (open tickets and PRs, PRs waiting for review, new urgent issues, leftovers from the last summary). With nothing new, suggest one to three codebase improvements, checked on the main branch. Give the focus lines ready to paste, then the source of each line, what you left out, and what you could not read.",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "from": "11:00",
+      "until": "12:30",
+      "enabled": true,
+      "lastRun": "",
+      "lastResult": ""
+    },
+    {
+      "id": "tidy-pm",
+      "kind": "agent",
+      "target": "pm",
+      "text": "Weekly tidy-up of your notes (your memory folder). Do nothing else in this run.\n\n1. Read MEMORY.md and every note in your folder.\n2. Merge notes that say the same thing. Fix a fact that is out of date only when you can check it quickly (in the code or another note); otherwise leave it. Delete notes that are no longer true or no longer useful.\n3. Keep MEMORY.md a short index: one line per note.\n4. Do not edit deck-feedback.md or its line in MEMORY.md: Sortie writes them. If a lesson there looks wrong or out of date, name it in your report so the user can remove it.\n\nReport in a few lines: what you merged, fixed and deleted. If you have fewer than three notes, reply \"Nothing to tidy\" and stop.",
+      "days": [
+        5
+      ],
+      "from": "15:00",
+      "until": "17:00",
+      "enabled": true,
+      "lastRun": "",
+      "lastResult": ""
+    },
+    {
+      "id": "tidy-dev",
+      "kind": "agent",
+      "target": "dev",
+      "text": "Weekly tidy-up of your notes (your memory folder). Do nothing else in this run.\n\n1. Read MEMORY.md and every note in your folder.\n2. Merge notes that say the same thing. Fix a fact that is out of date only when you can check it quickly (in the code or another note); otherwise leave it. Delete notes that are no longer true or no longer useful.\n3. Keep MEMORY.md a short index: one line per note.\n4. Do not edit deck-feedback.md or its line in MEMORY.md: Sortie writes them. If a lesson there looks wrong or out of date, name it in your report so the user can remove it.\n\nReport in a few lines: what you merged, fixed and deleted. If you have fewer than three notes, reply \"Nothing to tidy\" and stop.",
+      "days": [
+        5
+      ],
+      "from": "15:10",
+      "until": "17:00",
+      "enabled": true,
+      "lastRun": "",
+      "lastResult": ""
+    },
+    {
+      "id": "tidy-senior-qa",
+      "kind": "agent",
+      "target": "senior-qa",
+      "text": "Weekly tidy-up of your notes (your memory folder). Do nothing else in this run.\n\n1. Read MEMORY.md and every note in your folder.\n2. Merge notes that say the same thing. Fix a fact that is out of date only when you can check it quickly (in the code or another note); otherwise leave it. Delete notes that are no longer true or no longer useful.\n3. Keep MEMORY.md a short index: one line per note.\n4. Do not edit deck-feedback.md or its line in MEMORY.md: Sortie writes them. If a lesson there looks wrong or out of date, name it in your report so the user can remove it.\n\nReport in a few lines: what you merged, fixed and deleted. If you have fewer than three notes, reply \"Nothing to tidy\" and stop.",
+      "days": [
+        5
+      ],
+      "from": "15:20",
+      "until": "17:00",
+      "enabled": true,
+      "lastRun": "",
+      "lastResult": ""
+    },
+    {
+      "id": "tidy-pr-reviewer",
+      "kind": "agent",
+      "target": "pr-reviewer",
+      "text": "Weekly tidy-up of your notes (your memory folder). Do nothing else in this run.\n\n1. Read MEMORY.md and every note in your folder.\n2. Merge notes that say the same thing. Fix a fact that is out of date only when you can check it quickly (in the code or another note); otherwise leave it. Delete notes that are no longer true or no longer useful.\n3. Keep MEMORY.md a short index: one line per note.\n4. Do not edit deck-feedback.md or its line in MEMORY.md: Sortie writes them. If a lesson there looks wrong or out of date, name it in your report so the user can remove it.\n\nReport in a few lines: what you merged, fixed and deleted. If you have fewer than three notes, reply \"Nothing to tidy\" and stop.",
+      "days": [
+        5
+      ],
+      "from": "15:30",
+      "until": "17:00",
+      "enabled": true,
+      "lastRun": "",
+      "lastResult": ""
+    },
+    {
+      "id": "tidy-daily-update",
+      "kind": "agent",
+      "target": "daily-update",
+      "text": "Weekly tidy-up of your notes (your memory folder). Do nothing else in this run.\n\n1. Read MEMORY.md and every note in your folder.\n2. Merge notes that say the same thing. Fix a fact that is out of date only when you can check it quickly (in the code or another note); otherwise leave it. Delete notes that are no longer true or no longer useful.\n3. Keep MEMORY.md a short index: one line per note.\n4. Do not edit deck-feedback.md or its line in MEMORY.md: Sortie writes them. If a lesson there looks wrong or out of date, name it in your report so the user can remove it.\n\nReport in a few lines: what you merged, fixed and deleted. If you have fewer than three notes, reply \"Nothing to tidy\" and stop.",
+      "days": [
+        5
+      ],
+      "from": "15:40",
+      "until": "17:00",
+      "enabled": true,
+      "lastRun": "",
+      "lastResult": ""
+    }
+  ]
+}

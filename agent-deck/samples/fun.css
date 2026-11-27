@@ -1,0 +1,858 @@
+/* The fun sample: everything here sits on top of the deck's own deck.css. */
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Small: the sky follows the time of day */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--page);
+  transition: background 1.2s;
+}
+
+.sky .sun,
+.sky .moon {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  transition: transform 1.2s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 1s;
+}
+
+.sky .sun {
+  top: 30px;
+  right: 8%;
+  background: radial-gradient(circle, #fff3b0, #ffc94d 60%, #ffa94d);
+  box-shadow: 0 0 80px 30px rgba(255, 196, 77, 0.45);
+}
+
+.sky .moon {
+  top: 40px;
+  right: 12%;
+  background: radial-gradient(circle at 35% 35%, #fffef2, #d8d6e8 70%);
+  box-shadow: 0 0 60px 16px rgba(220, 220, 255, 0.35);
+  opacity: 0;
+  transform: translateY(120px);
+}
+
+.sky .stars {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(2px 2px at 10% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 30% 70%, #fff, transparent),
+    radial-gradient(2px 2px at 55% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 45%, #fff, transparent),
+    radial-gradient(2px 2px at 85% 80%, #fff, transparent), radial-gradient(1.5px 1.5px at 20% 90%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 45% 40%, #fff, transparent), radial-gradient(2px 2px at 92% 25%, #fff, transparent);
+  opacity: 0;
+  transition: opacity 1.2s;
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+
+body[data-sky='morning'] .sky {
+  background: linear-gradient(180deg, #ffd6a5 0%, #ffe8d6 40%, #e7f0ff 100%);
+}
+
+body[data-sky='morning'] .sky .sun {
+  transform: translate(-40vw, 260px) scale(1.2);
+}
+
+body[data-sky='day'] .sky {
+  background: linear-gradient(180deg, #a5d8ff 0%, #e7f5ff 55%, #f6f1ff 100%);
+}
+
+body[data-sky='evening'] .sky {
+  background: linear-gradient(180deg, #5f3dc4 0%, #f76707 55%, #ffd8a8 100%);
+}
+
+body[data-sky='evening'] .sky .sun {
+  transform: translate(-8vw, 340px) scale(1.4);
+  box-shadow: 0 0 120px 50px rgba(247, 103, 7, 0.5);
+}
+
+body[data-sky='night'] .sky {
+  background: linear-gradient(180deg, #0b0a1f 0%, #1c1945 60%, #2b2160 100%);
+}
+
+body[data-sky='night'] .sky .sun {
+  opacity: 0;
+  transform: translateY(400px);
+}
+
+body[data-sky='night'] .sky .moon {
+  opacity: 1;
+  transform: none;
+}
+
+body[data-sky='night'] .sky .stars {
+  opacity: 1;
+}
+
+/* The demo bar */
+.demo {
+  margin: 20px 20px 14px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: var(--frame);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 50px -30px var(--shadow);
+}
+
+.demo-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.demo-title b {
+  font-size: 18px;
+}
+
+.demo-title span {
+  flex: 1;
+  color: var(--muted);
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.demo-label {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.demo-btn {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.demo-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.demo-btn.hot,
+.demo-btn[aria-pressed='true'] {
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  color: #fff;
+  box-shadow: none;
+}
+
+.demo-btn:disabled {
+  opacity: 0.5;
+}
+
+.tod {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.fun-app {
+  height: 640px;
+  margin: 0 20px 20px;
+}
+
+.thread .stamp-time {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+/* 1. Stamps */
+.report-card {
+  position: relative;
+  min-width: 320px;
+  min-height: 110px;
+}
+
+.stamp-slot {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+}
+
+.stamp {
+  display: inline-block;
+  padding: 4px 14px;
+  border: 4px solid currentColor;
+  border-radius: 10px;
+  font-family: 'Bangers', 'Comic Neue', sans-serif;
+  font-size: 34px;
+  letter-spacing: 2px;
+  transform: rotate(-12deg);
+  mix-blend-mode: multiply;
+  animation: slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+:root[data-theme='dark'] .stamp {
+  mix-blend-mode: normal;
+}
+
+.stamp.pass {
+  color: #2f9e44;
+  background: rgba(47, 158, 68, 0.08);
+}
+
+.stamp.fail {
+  color: #e03131;
+  background: rgba(224, 49, 49, 0.08);
+}
+
+.stamp.notes {
+  color: #e8590c;
+  background: rgba(232, 89, 12, 0.08);
+}
+
+.stamp.small {
+  position: absolute;
+  top: -18px;
+  right: -14px;
+  font-size: 20px;
+  border-width: 3px;
+}
+
+.puff {
+  position: absolute;
+  right: 20px;
+  bottom: 0;
+  width: 120px;
+  height: 50px;
+  background: radial-gradient(circle at 20% 60%, rgba(160, 150, 190, 0.35) 0 12px, transparent 13px),
+    radial-gradient(circle at 60% 70%, rgba(160, 150, 190, 0.3) 0 16px, transparent 17px), radial-gradient(circle at 85% 50%, rgba(160, 150, 190, 0.3) 0 10px, transparent 11px);
+  animation: puff 0.7s ease-out forwards;
+  pointer-events: none;
+}
+
+.shake {
+  animation: card-shake 0.35s ease-in-out;
+}
+
+/* 3. Reactions */
+.av.jump {
+  animation: hop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.av.caught {
+  animation: catch-it 0.6s ease-out;
+}
+
+.av.stretch {
+  animation: stretch 0.9s ease-in-out;
+}
+
+.av {
+  position: relative;
+}
+
+.av.clap::after {
+  content: '👏';
+  position: absolute;
+  top: -18px;
+  right: -10px;
+  font-size: 18px;
+  animation: clap 0.35s ease-in-out 4;
+}
+
+.av.sweating::after {
+  content: '💧';
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  font-size: 16px;
+  animation: drip 1.1s ease-in infinite;
+}
+
+.av.messy::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  z-index: 2;
+  width: 34px;
+  height: 16px;
+  background: no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 16'%3E%3Cpath d='M3 15 L8 3 L12 13 L16 1 L20 13 L25 3 L30 15' fill='none' stroke='%231d1838' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transform: translateX(-50%);
+  animation: frizz 0.8s ease-in-out infinite alternate;
+}
+
+.perks {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mugs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mug {
+  position: relative;
+  font-size: 20px;
+}
+
+.steam {
+  position: absolute;
+  top: -12px;
+  left: 4px;
+  width: 10px;
+  height: 14px;
+  border-left: 2px solid rgba(150, 140, 180, 0.6);
+  border-radius: 50%;
+  animation: steam 1.6s ease-in-out infinite;
+}
+
+/* Small: the coin jar */
+.jar-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.jar {
+  width: 30px;
+  height: 36px;
+  color: #8d86b5;
+}
+
+.jar-wrap.pricey {
+  color: #e8590c;
+}
+
+.jar-wrap.pricey .jar {
+  color: #e8590c;
+  animation: wobble 0.6s ease-in-out infinite;
+}
+
+.coin-drop {
+  position: fixed;
+  z-index: 60;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 2px solid #b8860b;
+  border-radius: 50%;
+  background: #f5c542;
+  animation: coin-fall 0.5s cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+}
+
+/* 4. The office */
+.office-hint {
+  margin: -6px 4px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.desks,
+.beanbags {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.desk,
+.beanbag {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 8px 4px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+
+.desk:hover,
+.beanbag:hover {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+
+.desk .av {
+  z-index: 1;
+  width: 46px;
+  height: 46px;
+  margin-bottom: -18px;
+}
+
+.desk-art {
+  position: relative;
+  width: 110px;
+}
+
+.desk-art .monitor {
+  fill: #2b2160;
+  stroke: #1d1838;
+  stroke-width: 2;
+}
+
+.desk-art .typing rect {
+  fill: #69db7c;
+  animation: type 1.2s steps(4) infinite;
+}
+
+.desk-art .typing rect:nth-child(2) {
+  fill: #4dabf7;
+  animation-delay: 0.3s;
+}
+
+.desk-art .typing rect:nth-child(3) {
+  fill: #ffd43b;
+  animation-delay: 0.6s;
+}
+
+.desk-art .stand,
+.desk-art .leg {
+  fill: #8d86b5;
+}
+
+.desk-art .top {
+  fill: #c9a37a;
+  stroke: #8a6a45;
+  stroke-width: 1.5;
+}
+
+.desk .tag,
+.beanbag .tag {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.beanbag {
+  padding-top: 14px;
+}
+
+.beanbag .bag {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  width: 72px;
+  height: 34px;
+  border-radius: 50% 50% 40% 40%;
+  background: var(--c);
+  opacity: 0.55;
+  transform: translateX(-50%);
+}
+
+.beanbag .av {
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  transform: rotate(-10deg);
+}
+
+.zzz {
+  position: absolute;
+  top: 4px;
+  right: 14px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.zzz i {
+  display: inline-block;
+  font-style: normal;
+  animation: zzz 2.4s ease-in-out infinite;
+}
+
+.zzz i:nth-child(2) {
+  animation-delay: 0.4s;
+}
+
+.zzz i:nth-child(3) {
+  animation-delay: 0.8s;
+}
+
+/* 2. The flow board */
+.flowstrip {
+  margin: 0 20px 40px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: var(--frame);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 50px -30px var(--shadow);
+}
+
+.flow-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.flow-head span {
+  color: var(--muted);
+}
+
+.flow {
+  position: relative;
+  width: 940px;
+  max-width: 100%;
+  height: 260px;
+  overflow: visible;
+}
+
+.flow-svg {
+  position: absolute;
+  inset: 0;
+  width: 940px;
+  height: 260px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.farrow {
+  fill: none;
+  stroke: #a09cc0;
+  stroke-width: 2.5;
+}
+
+.floop-line {
+  fill: none;
+  stroke: #ff8787;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+}
+
+.floop-tag {
+  position: absolute;
+  top: 178px;
+  left: 560px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #ffe4e6;
+  color: #9f1239;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fbox {
+  position: absolute;
+  top: 30px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 220px;
+  height: 80px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 10px 24px -12px var(--shadow), inset 0 0 0 1.5px var(--line);
+  transition: box-shadow 0.3s;
+}
+
+.fbox .av {
+  width: 44px;
+  height: 44px;
+}
+
+.fbox small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fbox .fnum {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.fbox.busy {
+  box-shadow: 0 0 0 3px #69db7c, 0 14px 30px -12px var(--shadow);
+  animation: busy-glow 1.2s ease-in-out infinite alternate;
+}
+
+.fbox.done {
+  box-shadow: 0 0 0 3px #2f9e44, 0 14px 30px -12px var(--shadow);
+}
+
+.fbox.failed {
+  box-shadow: 0 0 0 3px #e03131, 0 14px 30px -12px var(--shadow);
+}
+
+.fbox.knocked {
+  animation: knock 0.35s ease-in-out 2;
+}
+
+/* Flying things */
+.fx {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.flyer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  filter: drop-shadow(0 6px 6px rgba(40, 20, 120, 0.25));
+}
+
+.send.launch {
+  animation: launch 0.5s ease-out;
+}
+
+/* Small: the alarm clock */
+.iconbtn.ringing {
+  background: #ffd43b;
+  color: #1d1838;
+  animation: ring 0.12s linear 10;
+}
+
+/* Small: party mode */
+body.party .app,
+body.party .flowstrip,
+body.party .demo {
+  animation: disco 0.6s linear infinite;
+}
+
+body.party .av {
+  animation: dance 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes slam {
+  0% {
+    opacity: 0;
+    transform: scale(3) rotate(-25deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-10deg);
+  }
+  100% {
+    transform: scale(1) rotate(-12deg);
+  }
+}
+
+@keyframes puff {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6) translateY(-10px);
+  }
+}
+
+@keyframes card-shake {
+  25% {
+    transform: translate(-3px, 2px);
+  }
+  50% {
+    transform: translate(3px, -2px);
+  }
+  75% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+@keyframes hop {
+  20% {
+    transform: translateY(-22px) scale(1.05, 0.95);
+  }
+  40% {
+    transform: translateY(0) scale(1.1, 0.9);
+  }
+  60% {
+    transform: translateY(-12px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes catch-it {
+  30% {
+    transform: scale(1.2) rotate(-8deg);
+  }
+  60% {
+    transform: scale(0.95) rotate(4deg);
+  }
+}
+
+@keyframes stretch {
+  30% {
+    transform: scaleY(1.25) translateY(-6px);
+  }
+  60% {
+    transform: scaleY(0.9);
+  }
+}
+
+@keyframes clap {
+  50% {
+    transform: scale(1.4) rotate(-15deg);
+  }
+}
+
+@keyframes drip {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes frizz {
+  to {
+    transform: translateX(-50%) rotate(4deg) scaleY(1.2);
+  }
+}
+
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scaleX(1);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scaleX(-1);
+  }
+}
+
+@keyframes wobble {
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes coin-fall {
+  from {
+    transform: translateY(0) rotateY(0);
+  }
+  to {
+    transform: translateY(64px) rotateY(540deg);
+    opacity: 0.4;
+  }
+}
+
+@keyframes type {
+  from {
+    transform: scaleX(0.2);
+    transform-origin: left;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+@keyframes zzz {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes busy-glow {
+  to {
+    box-shadow: 0 0 0 6px rgba(105, 219, 124, 0.45), 0 14px 30px -12px var(--shadow);
+  }
+}
+
+@keyframes knock {
+  30% {
+    transform: translateX(-6px) rotate(-1deg);
+  }
+  70% {
+    transform: translateX(6px) rotate(1deg);
+  }
+}
+
+@keyframes launch {
+  40% {
+    transform: translate(6px, -6px) rotate(-15deg) scale(1.15);
+  }
+}
+
+@keyframes ring {
+  50% {
+    transform: rotate(-18deg);
+  }
+  100% {
+    transform: rotate(18deg);
+  }
+}
+
+@keyframes disco {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+
+@keyframes dance {
+  from {
+    transform: rotate(-12deg) translateY(0);
+  }
+  to {
+    transform: rotate(12deg) translateY(-6px);
+  }
+}
+
+@keyframes twinkle {
+  to {
+    filter: brightness(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp,
+  .av,
+  .flyer,
+  body.party .app {
+    animation: none !important;
+  }
+}

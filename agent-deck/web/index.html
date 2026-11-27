@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="deck-token" content="__DECK_TOKEN__" />
+    <title>Sortie</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/deck.css" />
+    <link rel="stylesheet" href="/flows.css" />
+    <link rel="stylesheet" href="/extras.css" />
+    <link rel="stylesheet" href="/fun.css" />
+    <link rel="stylesheet" href="/learn.css" />
+    <link rel="stylesheet" href="/attach.css" />
+  </head>
+  <body>
+    <div id="sky" class="sky" aria-hidden="true"><i class="sun"></i><i class="moon"></i><div class="stars"></div></div>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">
+          <span id="logo" class="logo"></span><b>Sortie</b>
+          <button id="flows-btn" class="iconbtn badge" type="button" title="Flows: connect agents so each one's report goes to the next" aria-label="Flows" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="7" height="6" rx="2" /><rect x="15" y="15" width="7" height="6" rx="2" /><path d="M9 6h4a3 3 0 0 1 3 3v6" /><path d="M13.5 12.5L16 15l2.5-2.5" /></svg>
+          </button>
+          <button id="jump" class="iconbtn" type="button" title="Jump to any agent (Ctrl+K)" aria-label="Jump to any agent">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h8l-1 8 10-12h-8z" /></svg>
+          </button>
+          <button id="jokes" class="iconbtn" type="button" aria-label="Jokes on or off" aria-pressed="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z" /><path d="M9 11h.01M15 11h.01M9.5 14.5a3.5 3.5 0 0 0 5 0" /></svg>
+          </button>
+          <button id="theme" class="iconbtn" type="button" aria-label="Switch light and dark"></button>
+        </div>
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <input id="q" placeholder="Search agents" autocomplete="off" /><kbd>/</kbd>
+        </label>
+        <div id="cats" class="cats" role="group" aria-label="Filter agents"></div>
+        <div class="list-wrap"><div id="list" class="list" role="listbox" aria-label="Agents"></div><nav id="az" class="az" aria-label="Jump to a letter"></nav></div>
+        <div id="runner" class="runner" hidden></div>
+        <footer class="side-foot"><span id="link" class="linked is-off"><i></i><span id="link-text">Not linked</span></span><span id="totals"></span></footer>
+      </aside>
+
+      <main id="chat" class="chat">
+        <header id="head" class="head"></header>
+        <div id="banner" class="banner" hidden></div>
+        <div id="profile" class="profile" hidden></div>
+        <div id="thread" class="thread" aria-live="polite"></div>
+        <footer class="composer">
+          <div id="quick" class="quick"></div>
+          <div id="also" class="also" hidden></div>
+          <div id="files" class="files" hidden></div>
+          <div class="box-wrap">
+            <div id="mention" class="mention" hidden></div>
+            <div class="box">
+              <button id="attach" class="attach" type="button" aria-label="Attach images or documents" title="Attach images or documents. You can also drop files here or paste a screenshot.">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2" /></svg>
+              </button>
+              <input id="attach-input" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log,.sql" />
+              <textarea id="msg" rows="1" aria-label="Mission"></textarea>
+              <button id="send" class="send" type="button" aria-label="Send">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></svg>
+              </button>
+            </div>
+          </div>
+          <p class="hint"><b>Enter</b> sends · <b>Shift+Enter</b> new line · <b>@</b> adds more agents · <b>📎</b> or drop or paste files · <b>Ctrl+K</b> jumps to any agent · <b>↑ ↓</b> switches chats</p>
+        </footer>
+      </main>
+
+      <main id="flows" class="flows" hidden>
+        <header class="fhead">
+          <select id="f-pick" class="fpick" aria-label="Open a flow"></select>
+          <div class="fnew">
+            <button id="f-new" class="ghost" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="f-newmenu">+ New flow</button>
+            <div id="f-newmenu" class="fmenu" role="menu" hidden>
+              <button type="button" role="menuitem" data-new="empty"><b>Empty flow</b><span>Start from a blank canvas</span></button>
+              <button type="button" role="menuitem" data-new="tpl"><b>PM → Dev → QA</b><span>The ready-made ticket-to-tested-change flow</span></button>
+              <button type="button" role="menuitem" data-new="copy" id="f-newcopy"><b>Copy of this flow</b><span>Same agents, arrows and tasks, to change on its own</span></button>
+            </div>
+          </div>
+          <input id="f-name" class="fname" maxlength="80" aria-label="Flow name" autocomplete="off" />
+          <span id="f-saved" class="fsaved" aria-live="polite"></span>
+          <span class="grow"></span>
+          <div class="ftabs" role="tablist" aria-label="Build or watch">
+            <button type="button" role="tab" data-fview="edit">Build</button>
+            <button type="button" role="tab" data-fview="run">Runs <em id="f-runcount"></em></button>
+          </div>
+          <button id="f-delete" class="ghost danger" type="button">Delete</button>
+          <button id="f-run" class="ghost go" type="button">▶ Run flow</button>
+        </header>
+        <nav id="f-list" class="flist" aria-label="Your flows"></nav>
+        <div id="f-runbar" class="frunbar" hidden></div>
+        <div id="f-canvas" class="fcanvas">
+          <div id="f-world" class="fworld">
+            <svg class="fsvg" width="40000" height="40000" viewBox="-20000 -20000 40000 40000" aria-hidden="true">
+              <defs>
+                <marker id="fa-plain" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path class="m-plain" d="M0,1 L10,5 L0,9 z" /></marker>
+                <marker id="fa-gate" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path class="m-gate" d="M0,1 L10,5 L0,9 z" /></marker>
+                <marker id="fa-flowing" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path class="m-flowing" d="M0,1 L10,5 L0,9 z" /></marker>
+                <marker id="fa-passed" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path class="m-passed" d="M0,1 L10,5 L0,9 z" /></marker>
+                <marker id="fa-sel" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path class="m-sel" d="M0,1 L10,5 L0,9 z" /></marker>
+                <marker id="fa-fail" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path class="m-fail" d="M0,1 L10,5 L0,9 z" /></marker>
+              </defs>
+              <g id="f-paths"></g>
+            </svg>
+            <div id="f-nodes" class="fnodes"></div>
+          </div>
+          <div id="f-start" class="fstart" hidden>
+            <h2>Connect your agents</h2>
+            <p>Put agents on the board and draw arrows between them. When you run the flow, each agent's report goes along its arrows to the next one.</p>
+            <div class="fstart-row">
+              <button class="ghost go" type="button" data-fstart="tpl">Start with PM → Dev → QA</button>
+              <button class="ghost" type="button" data-fstart="empty">Start an empty flow</button>
+            </div>
+          </div>
+          <p id="f-empty" class="fempty" hidden>Click agents in the list on the left to add them here, or drag them in.</p>
+          <p id="f-norun" class="fempty" hidden>No runs of this flow yet. Press <b>▶ Run flow</b>.</p>
+          <p id="f-hint" class="fhint" hidden><b>Click</b> an agent in the list: it joins after the selected box · <b>Drag</b> from a box's right dot onto another box to connect · <b>Click</b> an arrow for "Ask me first" · <b>Delete</b> removes what is selected · <b>Ctrl+Z</b> undoes, <b>Ctrl+Y</b> redoes · <b>Ctrl + wheel</b> zooms</p>
+          <div class="fzoom" role="group" aria-label="Undo and zoom">
+            <span id="f-history" class="fhistory">
+              <button id="f-undo" type="button" data-hist="undo" title="Undo (Ctrl+Z)" aria-label="Undo">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
+              </button>
+              <button id="f-redo" type="button" data-hist="redo" title="Redo (Ctrl+Y)" aria-label="Redo">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg>
+              </button>
+              <i class="fsep" aria-hidden="true"></i>
+            </span>
+            <button type="button" data-zoom="-" aria-label="Zoom out">−</button>
+            <button type="button" data-zoom="fit">Fit</button>
+            <button type="button" data-zoom="+" aria-label="Zoom in">+</button>
+          </div>
+          <aside id="f-inspect" class="finspect" hidden></aside>
+        </div>
+      </main>
+
+      <aside class="rail">
+        <div class="rail-tools">
+          <label class="search rail-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <input id="rail-q" placeholder="Search reports" autocomplete="off" aria-label="Search every report" />
+          </label>
+          <button id="sched-btn" class="iconbtn" type="button" title="Schedules: agents and flows that start by themselves" aria-label="Schedules">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5" /><path d="M5 3L2 6M19 3l3 3" /></svg>
+          </button>
+          <button id="sound-btn" class="iconbtn" type="button" aria-label="Sounds" aria-pressed="false"></button>
+          <button id="notify" class="iconbtn" type="button" aria-label="Desktop notifications" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+          </button>
+        </div>
+        <div id="hits" class="hits" hidden></div>
+        <div id="rail-main">
+          <h3>Working now <span id="live-count" class="count">0</span></h3>
+          <div id="live"></div>
+          <p id="live-empty" class="quiet">Nobody is working right now.</p>
+          <div id="held-wrap" hidden>
+            <h3 class="gap">Waiting</h3>
+            <div id="held"></div>
+          </div>
+          <div id="break-wrap" hidden>
+            <h3 class="gap">Break room</h3>
+            <div id="beanbags" class="beanbags"></div>
+          </div>
+          <h3 class="gap">Finished</h3>
+          <div id="done"></div>
+          <p id="done-empty" class="quiet">Finished missions show up here.</p>
+        </div>
+      </aside>
+    </div>
+
+    <div id="scrim" class="scrim"></div>
+    <aside id="sheet" class="sheet" aria-hidden="true"></aside>
+    <div id="pal" class="pal" hidden>
+      <div class="pal-box">
+        <input id="pal-q" placeholder="Jump to an agent" autocomplete="off" aria-label="Jump to an agent" />
+        <div id="pal-list" class="pal-list"></div>
+        <p class="pal-foot">↑ ↓ to move · Enter to open · Esc to close</p>
+      </div>
+    </div>
+    <div id="f-dialog" class="pal" hidden>
+      <div class="pal-box fdialog" role="dialog" aria-modal="true" aria-labelledby="f-dtitle">
+        <h3 id="f-dtitle">Run the flow</h3>
+        <p id="f-dsub" class="sub"></p>
+        <div id="f-ideas" class="quick"></div>
+        <textarea id="f-text" rows="5" placeholder="What should the flow work on? For example a chat thread link, an issue, or what to look for in the error logs." aria-label="The flow's mission"></textarea>
+        <footer><span class="sub"><b>Ctrl+Enter</b> runs</span><span class="grow"></span><button class="ghost" type="button" data-fclose>Cancel</button><button id="f-go" class="ghost go" type="button">▶ Run</button></footer>
+      </div>
+    </div>
+    <div id="fx" class="fx" aria-hidden="true"></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="quip" class="quip" aria-hidden="true" hidden></div>
+
+    <script type="module" src="/deck.js"></script>
+  </body>
+</html>

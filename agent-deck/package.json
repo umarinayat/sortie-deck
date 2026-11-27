@@ -1,0 +1,14 @@
+{
+  "name": "agent-deck",
+  "version": "0.3.0",
+  "private": true,
+  "description": "A playful command deck for your Claude agents: a panel in the Claude app and the same deck in the browser.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test:e2e": "node tests/e2e/run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

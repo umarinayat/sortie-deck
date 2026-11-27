@@ -1,0 +1,10 @@
+{
+  "video-producer": [
+    { "what": "Channel knowledge base", "file": "~/work/my-channel/KNOWLEDGEBASE.md", "fix": "Clone the channel's repo to ~/work/my-channel." },
+    { "what": "Pillow (thumbnails)", "python": "~/work/my-channel/.venv/bin/python", "module": "PIL", "fix": "pip install pillow in the channel's venv." },
+    { "what": "ffmpeg", "program": "ffmpeg", "args": ["-version"], "fix": "Install ffmpeg.", "optional": true }
+  ],
+  "market-researcher": [
+    { "what": "Firecrawl", "url": "http://localhost:3002/", "fix": "Start your self-hosted Firecrawl.", "optional": true }
+  ]
+}

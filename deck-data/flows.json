@@ -1,0 +1,70 @@
+{
+  "flows": [
+    {
+      "id": "f5b4f7c4d82",
+      "name": "PM → Dev → QA",
+      "nodes": [
+        {
+          "id": "n2f814939bd",
+          "agent": "pm",
+          "x": 80,
+          "y": 140,
+          "task": "Read the source in the flow's mission (a chat thread, a bug report, or production errors) and draft tickets for what is new. Draft only, unless the flow's mission says to create them in the tracker. In your hand-over, put the ticket the developer should do first at the top, with its full description and its key if it has one."
+        },
+        {
+          "id": "n8411c619ce",
+          "agent": "dev",
+          "x": 400,
+          "y": 140,
+          "task": "Implement the first ticket in the PM's hand-over, exactly as drafted. If it has no ticket key yet, use DRAFT in place of the key in the branch name. Stop before committing. In your hand-over give the ticket, the branch, the worktree path, the changed files and what QA should test."
+        },
+        {
+          "id": "n0d6090944c",
+          "agent": "senior-qa",
+          "x": 720,
+          "y": 140,
+          "task": "Test the developer's change against the ticket in the reports above. It is not committed: use the developer's worktree (path in its hand-over) as the new side, read only, and the base branch as the baseline. Keep it to a short run and give a clear verdict.",
+          "onFail": {
+            "to": "n8411c619ce",
+            "max": 2
+          }
+        },
+        {
+          "id": "na5d8f0091f",
+          "agent": "pr-reviewer",
+          "x": 1040,
+          "y": 140,
+          "task": ""
+        },
+        {
+          "id": "n84f2022623",
+          "agent": "daily-update",
+          "x": 1360,
+          "y": 140,
+          "task": ""
+        }
+      ],
+      "edges": [
+        {
+          "id": "e67e846a3f2",
+          "from": "n2f814939bd",
+          "to": "n8411c619ce",
+          "gate": false
+        },
+        {
+          "id": "e18e28f1979",
+          "from": "n8411c619ce",
+          "to": "n0d6090944c",
+          "gate": false
+        },
+        {
+          "id": "e21c472c26b",
+          "from": "na5d8f0091f",
+          "to": "n84f2022623",
+          "gate": false
+        }
+      ],
+      "updatedAt": 1795609503481
+    }
+  ]
+}

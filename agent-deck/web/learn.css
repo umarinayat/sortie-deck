@@ -1,0 +1,296 @@
+/* The feedback loop: thumbs and Teach… under a report, the Teach sheet, the Notes sheet. */
+
+.learn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rate {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.thumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.7;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    filter 0.15s;
+}
+
+.thumb:hover,
+.thumb:focus-visible {
+  filter: none;
+  opacity: 1;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.thumb.on {
+  background: color-mix(in srgb, var(--good, #2bb673) 18%, var(--card));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--good, #2bb673) 55%, transparent);
+  filter: none;
+  opacity: 1;
+}
+
+.thumb.down.on {
+  background: color-mix(in srgb, var(--bad) 14%, var(--card));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bad) 50%, transparent);
+}
+
+.thumb.popped {
+  animation: learn-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes learn-pop {
+  40% {
+    transform: scale(1.35) rotate(-12deg);
+  }
+}
+
+.learn .teach {
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+
+.rate.big .thumb {
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* The Teach sheet */
+
+.teach-body,
+.notes-body {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.teach-body .sub,
+.notes-body .sub {
+  margin: 0;
+  white-space: normal;
+}
+
+.teach-body label {
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.teach-body textarea,
+.nt-add textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.teach-body textarea:focus,
+.nt-add textarea:focus {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+
+.teach-body textarea.nudge {
+  animation: nudge 0.4s ease-in-out 1;
+}
+
+.tc-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tc-ideas .chip {
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 12.5px;
+}
+
+/* The Notes sheet */
+
+.notes-body h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.notes-body h4 small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.nt-record {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.nt-record div {
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: var(--soft);
+  text-align: center;
+}
+
+.nt-record b {
+  display: block;
+  font-size: 20px;
+}
+
+.nt-record span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.nt-list,
+.nfiles {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nt-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  line-height: 1.45;
+}
+
+.nt-list .grow {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nt-list small,
+.nfile-head small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.nt-list .ghost {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.thumb-mark {
+  font-size: 15px;
+}
+
+.nt-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.nt-add .ghost {
+  flex-shrink: 0;
+}
+
+.nfile {
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.nfile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nfile-head .grow {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nfile-head b {
+  font-size: 13px;
+}
+
+.nfile-head:hover b,
+.nfile-head:focus-visible b {
+  color: var(--brand);
+}
+
+.nfile-text {
+  max-height: 320px;
+  margin: 0 10px 10px;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--soft);
+  font: 12px/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nt-tidy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.nt-weekly {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.nt-weekly input {
+  accent-color: var(--brand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb.popped,
+  .teach-body textarea.nudge {
+    animation: none;
+  }
+}
