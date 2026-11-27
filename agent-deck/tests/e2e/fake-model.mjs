@@ -7,6 +7,22 @@ const send = (res, data) => res.write(`data: ${JSON.stringify({ choices: [{ delt
 
 http
   .createServer(async (req, res) => {
+    // What a local model app answers when the deck scans this PC: an OpenAI-style model list
+    // (LM Studio and the like) and Ollama's own list.
+    if (req.method === 'GET' && req.url === '/v1/models') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ object: 'list', data: [{ id: 'fake-local-7b' }, { id: 'fake-coder' }] }))
+
+      return
+    }
+
+    if (req.method === 'GET' && req.url === '/api/tags') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ models: [{ name: 'fake-llama:3b', size: 2000000000 }] }))
+
+      return
+    }
+
     if (req.method !== 'POST' || !req.url.endsWith('/chat/completions')) {
       res.writeHead(404)
       res.end()

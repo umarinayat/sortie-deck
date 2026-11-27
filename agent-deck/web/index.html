@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="deck-token" content="__DECK_TOKEN__" />
     <title>Sortie</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/deck.css" />
     <link rel="stylesheet" href="/flows.css" />
+    <link rel="stylesheet" href="/create.css" />
     <link rel="stylesheet" href="/extras.css" />
     <link rel="stylesheet" href="/fun.css" />
     <link rel="stylesheet" href="/learn.css" />
@@ -37,6 +39,7 @@
           <input id="q" placeholder="Search agents" autocomplete="off" /><kbd>/</kbd>
         </label>
         <div id="cats" class="cats" role="group" aria-label="Filter agents"></div>
+        <button id="new-agent" class="newagent" type="button" title="Make a new agent: on Claude, in the Codex CLI, on a model on this PC, or on an API">+ New agent</button>
         <div class="list-wrap"><div id="list" class="list" role="listbox" aria-label="Agents"></div><nav id="az" class="az" aria-label="Jump to a letter"></nav></div>
         <div id="runner" class="runner" hidden></div>
         <footer class="side-foot"><span id="link" class="linked is-off"><i></i><span id="link-text">Not linked</span></span><span id="totals"></span></footer>

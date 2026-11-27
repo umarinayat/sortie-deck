@@ -11,13 +11,13 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const SUITES = ['stop', 'flows', 'models', 'more', 'learn', 'files', 'apps']
+const SUITES = ['stop', 'flows', 'models', 'more', 'learn', 'files', 'apps', 'create']
 const picked = process.argv.slice(2).filter(name => SUITES.includes(name))
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-e2e-'))
 const home = path.join(root, 'home')
 const agents = path.join(root, 'agents')
 const memory = path.join(root, 'agent-memory')
-const env = { ...process.env, E2E_HOME: home, E2E_AGENTS: agents, E2E_MEMORY: memory, DECK_HOME: home, DECK_AGENTS_DIR: agents, DECK_MEMORY_DIR: memory, DECK_PORT: '7341', CODEX_PATH: path.join(HERE, 'fake-codex.mjs'), DECK_CLI_TIMEOUT_MS: '20000' }
+const env = { ...process.env, E2E_HOME: home, E2E_AGENTS: agents, E2E_MEMORY: memory, DECK_HOME: home, DECK_AGENTS_DIR: agents, DECK_MEMORY_DIR: memory, DECK_PORT: '7341', CODEX_PATH: path.join(HERE, 'fake-codex.mjs'), DECK_CLI_TIMEOUT_MS: '20000', LOCAL_MODEL_PORTS: 'ollama=7351,lmstudio=7351,jan=7399,gpt4all=7399,llamacpp=7399,koboldcpp=7399,vllm=7399' }
 const children = []
 
 fs.mkdirSync(path.join(home, 'agents'), { recursive: true })

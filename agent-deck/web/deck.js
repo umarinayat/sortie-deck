@@ -8,6 +8,7 @@ import { FACE_CSS, face, tint } from '/hooks/art.js'
 import { initExtras } from '/extras.js'
 import { initLearn } from '/learn.js'
 import { initAttach } from '/attach.js'
+import { initCreate } from '/create.js'
 import { EFFORTS, MISSIONS, MODELS } from '/hooks/roster.js'
 import { quip } from '/jokes.js'
 import { scene } from '/scenes.js'
@@ -1996,6 +1997,22 @@ extras = initExtras({
   refresh: () => refresh(),
 })
 attach = initAttach({ $, esc, token: TOKEN, toast, agentOf, state })
+const create = initCreate({
+  $,
+  api,
+  esc,
+  avatar,
+  toast,
+  state,
+  closeReport,
+  refresh: () => refresh(),
+  select: name => {
+    flows.show(false)
+    select(name)
+  },
+})
+
+$('new-agent').addEventListener('click', () => void create.open())
 learn = initLearn({
   $,
   api,

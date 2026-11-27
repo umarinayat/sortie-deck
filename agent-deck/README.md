@@ -157,12 +157,21 @@ The **Effort** menu beside it sets how hard the agent thinks: Default, Low, Medi
 
 Your own agents can also run on DeepSeek, OpenRouter, a local Ollama model, or any API that speaks the OpenAI-style chat format. The deck server calls that API itself, so these agents work even when the Claude app is closed. They wear a small badge with their provider and have their own filter, "Other models".
 
-- They live in `~/.claude/agent-deck/agents/`, one `.md` file each. That folder has a README and two examples to copy.
-- API keys go in `~/.claude/agent-deck/keys.env`, never in an agent file. Restart the server after adding one.
+- They live in `~/.claude/agent-deck/agents/`, one `.md` file each. That folder has a README and two examples to copy. The **New agent** form (below) writes these files for you.
+- API keys go in `~/.claude/agent-deck/keys.env`, never in an agent file. A key typed in the New agent form is saved there too.
 - They write answers only. They can't read files, run commands or use tools. Follow-ups in the same chat include their last three answers.
 - Whatever you send them goes to that provider. Keep company code and data away from providers your company has not approved. A local Ollama model keeps everything on your PC.
 
 Claude Code's own agents (general-purpose, Explore, Plan, claude-code-guide) are not shown in the browser deck.
+
+## Make a new agent
+
+**+ New agent**, under the filters on the left, opens a form that writes the agent's file for you.
+
+- **Runs on:** Claude (pick its model and effort), the Codex CLI (read only or allowed to edit one folder; shown when Sortie finds Codex), **a model on this PC**, or an API (DeepSeek, OpenRouter, OpenAI, or any OpenAI-style API, with its key saved in keys.env).
+- **A model on this PC:** Sortie scans this computer for local model apps (Ollama, LM Studio, Jan, GPT4All, a llama.cpp server, KoboldCpp, vLLM): which are installed, which are running, and the models each serves, with their size. Pick one and the agent runs on it, with nothing leaving the PC. An app that is installed but not running says how to start it; **Scan again** looks once more. The scan only asks this computer (127.0.0.1).
+- **The rest:** its name (lower-case, with dashes), a line on what it does, its instructions (a starter outline, or **Start from** a copy of one of your agents), a group, a colour, and for Claude and Codex agents whether it keeps notes. The face beside the title shows how it will look.
+- **Where it goes:** Claude and Codex agents in `~/.claude/agents/`, local and API agents in `~/.claude/agent-deck/agents/`. It never replaces an agent that exists; change one later with **Edit instructions** in its profile.
 
 ## Run an agent in another agent app (the Codex CLI)
 

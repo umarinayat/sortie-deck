@@ -17,7 +17,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { BUILT_INS, EFFORTS, MODELS, effortOf, modelOf, parseAgent } from '../hooks/roster.js'
+import { BUILT_INS, COLORS, EFFORTS, MODELS, effortOf, modelOf, parseAgent } from '../hooks/roster.js'
+import { scanLocalModels } from './local-models.js'
 import { codexArgs, findCodex, readEvent, startCodex, stopTree } from './runners.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -486,7 +487,9 @@ const allItems = () => {
         files: [],
       })),
   ]
-    .filter(item => names.has(item.agent) || !HIDDEN.has(item.agent))
+    // Missions sent from the deck always show. Of the subagents the app reports, only roster agents
+    // do: helpers Claude starts by itself (web-fetch, Explore and the like) are not the user's agents.
+    .filter(item => item.origin === 'browser' || names.has(item.agent))
     .sort((a, b) => b.startedAt - a.startedAt)
 }
 
@@ -1195,6 +1198,153 @@ const saveAgentFile = body => {
   writeAgentFile(file, before, source)
 
   return { status: 200, body: { ok: true } }
+}
+
+// The API providers a new agent can use from the New agent form, besides a local model app.
+const API_KINDS = new Set(['deepseek', 'openrouter', 'openai', 'custom'])
+
+// One line of frontmatter text: no line breaks, no double quotes, so it reads back as written.
+const fieldLine = (value, max) => text(value, max).replace(/[\r\n]+/g, ' ').replace(/"/g, "'").trim()
+
+// A key you typed in the New agent form goes in keys.env beside the token, never in an agent file.
+const saveKey = (env, key) => {
+  let lines = []
+
+  try {
+    lines = fs.readFileSync(KEYS_FILE, 'utf8').split(/\r?\n/)
+  } catch {
+    // no keys file yet
+  }
+  const kept = lines.filter(line => line.trim() !== '' && !new RegExp(`^\\s*${env}\\s*=`).test(line))
+
+  fs.mkdirSync(DATA, { recursive: true })
+  fs.writeFileSync(KEYS_FILE, `${[...kept, `${env}=${key}`].join('\n')}\n`, { mode: 0o600 })
+}
+
+// "New agent": a new file for an agent on Claude or in the Codex CLI (~/.claude/agents), or on a
+// local model app or an API (~/.claude/agent-deck/agents). It never replaces an agent that exists.
+const createAgent = body => {
+  const name = text(body?.name, 41).trim()
+  const kind = text(body?.kind, 20)
+  const description = fieldLine(body?.description, 300)
+  const instructions = text(body?.instructions, MAX_AGENT_FILE).trim()
+  const color = text(body?.color, 12)
+  const category = fieldLine(body?.category, 40)
+
+  if (!/^[a-z][a-z0-9-]{1,39}$/.test(name)) {
+    return { status: 400, body: { error: 'A name is 2 to 40 characters: lower-case letters, digits and dashes, starting with a letter. For example: release-notes.' } }
+  }
+  const taken = new Set([...roster().map(one => one.name), ...HIDDEN])
+
+  if (taken.has(name) || fs.existsSync(path.join(AGENTS_DIR, `${name}.md`)) || fs.existsSync(path.join(OUTSIDE_DIR, `${name}.md`))) {
+    return { status: 409, body: { error: `There is already an agent called ${name}. Pick another name.` } }
+  }
+
+  if (description === '') {
+    return { status: 400, body: { error: 'Say in a line what it does and when to use it.' } }
+  }
+
+  if (!['claude', 'codex', 'local', 'api'].includes(kind)) {
+    return { status: 400, body: { error: 'Pick what it runs on.' } }
+  }
+
+  if (color !== '' && !Object.hasOwn(COLORS, color)) {
+    return { status: 400, body: { error: 'Pick one of the colours.' } }
+  }
+  const head = [`name: ${name}`, `description: "${description}"`]
+  const look = [...(category ? [`category: ${category}`] : []), ...(color ? [`color: ${color}`] : [])]
+  let lines
+  let folder = AGENTS_DIR
+
+  if (kind === 'claude' || kind === 'codex') {
+    const model = text(body?.model, 20)
+    const effort = text(body?.effort, 20)
+
+    if (kind === 'claude' && (!MODELS.some(one => one.id === model) || !EFFORTS.some(one => one.id === effort))) {
+      return { status: 400, body: { error: 'Pick a model and an effort from the lists.' } }
+    }
+
+    if (kind === 'codex' && runnerList().every(one => one.id !== 'codex')) {
+      return { status: 400, body: { error: 'The Codex CLI is not on this PC.' } }
+    }
+    lines = [...head, ...(body?.memory === false ? [] : ['memory: user']), ...look]
+
+    if (kind === 'claude') {
+      lines.push(...(model ? [`model: ${model}`] : []), ...(effort ? [`effort: ${effort}`] : []))
+    } else {
+      const raw = text(body?.folder, 400).trim()
+      const where = path.resolve(raw.replace(/^~(?=$|[\\/])/, os.homedir()) || os.homedir())
+      const codexModel = text(body?.codexModel, 60).trim()
+
+      if (raw !== '' && !(fs.existsSync(where) && fs.statSync(where).isDirectory())) {
+        return { status: 400, body: { error: `There is no folder ${where}.` } }
+      }
+
+      if (codexModel !== '' && !/^[\w.:-]{1,60}$/.test(codexModel)) {
+        return { status: 400, body: { error: "That doesn't look like a model name." } }
+      }
+      lines.push('runs_on: codex', ...(body?.access === 'write' ? ['runner_access: write'] : []))
+      lines.push(...(raw ? [`runner_folder: "${where.replace(/\\/g, '/').replace(/"/g, '')}"`] : []), ...(codexModel ? [`runner_model: ${codexModel}`] : []))
+    }
+  } else {
+    folder = OUTSIDE_DIR
+    const model = text(body?.remoteModel, 120).trim()
+    const provider = text(body?.provider, 20)
+    const baseUrl = text(body?.baseUrl, 300).trim().replace(/\/+$/, '')
+    const appName = fieldLine(body?.providerName, 40)
+
+    if (model === '' || /[\r\n"]/.test(model)) {
+      return { status: 400, body: { error: 'Pick or type the model it runs on.' } }
+    }
+
+    if (kind === 'local') {
+      if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/.*)?$/.test(baseUrl)) {
+        return { status: 400, body: { error: 'Pick a model from an app this scan found on this PC.' } }
+      }
+      lines = [...head, ...(provider === 'ollama' ? ['provider: ollama'] : [`base_url: ${baseUrl}`, `provider_name: ${appName || 'Local model'}`]), `model: ${model}`, ...look]
+
+      if (category === '') {
+        lines.push('category: Local')
+      }
+    } else {
+      if (!API_KINDS.has(provider)) {
+        return { status: 400, body: { error: 'Pick a provider.' } }
+      }
+      const keyEnv = provider === 'custom' ? text(body?.keyEnv, 60).trim().toUpperCase() : PROVIDERS[provider].key
+      const key = text(body?.key, 400).trim()
+
+      if (provider === 'custom' && !/^https?:\/\/[^\s"]+$/.test(baseUrl)) {
+        return { status: 400, body: { error: 'Give the API address, for example https://api.example.com/v1.' } }
+      }
+
+      if (keyEnv !== '' && !/^[A-Z][A-Z0-9_]*KEY$/.test(keyEnv)) {
+        return { status: 400, body: { error: 'The key name must end in KEY, for example MYAPI_API_KEY.' } }
+      }
+
+      if (key !== '' && (keyEnv === '' || /[\s"]/.test(key))) {
+        return { status: 400, body: { error: keyEnv === '' ? 'Give the key a name first.' : 'That key has spaces or quotes in it.' } }
+      }
+      lines = [
+        ...head,
+        ...(provider === 'custom' ? [`base_url: ${baseUrl}`, `provider_name: ${appName || 'Custom API'}`, ...(keyEnv ? [`api_key_env: ${keyEnv}`] : [])] : [`provider: ${provider}`]),
+        `model: ${model}`,
+        ...look,
+      ]
+
+      if (key !== '') {
+        saveKey(keyEnv, key)
+      }
+    }
+  }
+  const body2 = instructions || `You are ${name}. ${description}`
+  const file = path.join(folder, `${name}.md`)
+
+  fs.mkdirSync(folder, { recursive: true })
+  fs.writeFileSync(file, `---\n${lines.join('\n')}\n---\n${body2}\n`, { flag: 'wx' })
+  rosterCache.at = 0
+  outsideCache.at = 0
+
+  return { status: 201, body: { name, file: folder === AGENTS_DIR ? `~/.claude/agents/${name}.md` : `~/.claude/agent-deck/agents/${name}.md` } }
 }
 
 // "Send to…" on a report: another agent gets your words, then the report, marked as information.
@@ -2932,6 +3082,7 @@ const FLOW_ROUTES = {
   '/api/agents/effort': setAgentEffort,
   '/api/agents/runner': setAgentRunner,
   '/api/agents/file': saveAgentFile,
+  '/api/agents/create': createAgent,
   '/api/handoff': handOff,
   '/api/runner': chooseRunner,
   '/api/flows/rerun': rerunFrom,
@@ -2965,12 +3116,17 @@ const STATIC = {
   '/learn.js': ['web/learn.js', 'text/javascript; charset=utf-8'],
   '/learn.css': ['web/learn.css', 'text/css; charset=utf-8'],
   '/attach.js': ['web/attach.js', 'text/javascript; charset=utf-8'],
+  '/create.js': ['web/create.js', 'text/javascript; charset=utf-8'],
+  '/create.css': ['web/create.css', 'text/css; charset=utf-8'],
   '/attach.css': ['web/attach.css', 'text/css; charset=utf-8'],
   '/extras.css': ['web/extras.css', 'text/css; charset=utf-8'],
   '/jokes.js': ['web/jokes.js', 'text/javascript; charset=utf-8'],
   '/scenes.js': ['web/scenes.js', 'text/javascript; charset=utf-8'],
   '/hooks/art.js': ['hooks/art.js', 'text/javascript; charset=utf-8'],
   '/hooks/roster.js': ['hooks/roster.js', 'text/javascript; charset=utf-8'],
+  // The tab icon: the deck's own logo face. Browsers that ask for /favicon.ico get it too.
+  '/favicon.svg': ['web/favicon.svg', 'image/svg+xml'],
+  '/favicon.ico': ['web/favicon.svg', 'image/svg+xml'],
 }
 
 const HEADERS = {
@@ -3075,6 +3231,8 @@ const server = http.createServer(async (req, res) => {
       const answer = requestStop(await readJson(req))
 
       send(res, answer.status, answer.body)
+    } else if (req.method === 'GET' && route === '/api/local-models') {
+      send(res, 200, await scanLocalModels())
     } else if (req.method === 'GET' && ['/api/report', '/api/search', '/api/agents/file', '/api/notes', '/api/notes/file'].includes(route)) {
       const query = new URL(req.url ?? '/', 'http://deck').searchParams
 

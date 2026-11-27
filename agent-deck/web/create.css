@@ -1,0 +1,242 @@
+/* The chat header: the agent's name keeps room; a long "Runs on" choice is cut, not the name. */
+.head .who {
+  min-width: 220px;
+}
+
+.head .modelpick {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.head .modelpick select {
+  min-width: 0;
+  max-width: 210px;
+  text-overflow: ellipsis;
+}
+
+.head .modelpick span,
+.head .who h2 {
+  white-space: nowrap;
+}
+
+/* A narrow chat column: the menus drop their labels (their tooltips still say what they are). */
+.head {
+  container-type: inline-size;
+}
+
+@container (max-width: 720px) {
+  .head .modelpick > span {
+    display: none;
+  }
+
+  .head .modelpick {
+    padding-left: 4px;
+  }
+}
+
+.head .who h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* "New agent": the button under the filters, and its form in the sheet. */
+.newagent {
+  margin: 0 14px 8px;
+  padding: 8px 12px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.newagent:hover,
+.newagent:focus-visible {
+  border-color: var(--brand);
+  color: var(--ink);
+  outline: none;
+}
+
+.nc {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.nc .flabel {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+}
+
+.nc input:not([type='radio'], [type='checkbox']),
+.nc select,
+.nc textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.nc textarea {
+  resize: vertical;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.nc input:focus,
+.nc select:focus,
+.nc textarea:focus {
+  border-color: var(--brand);
+  outline: none;
+}
+
+.nc .sub {
+  margin: 0;
+  white-space: normal;
+}
+
+.nc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.nc-row > * {
+  flex: 1 1 140px;
+}
+
+.nc-row > .grow {
+  flex: 3 1 220px;
+}
+
+.nc-kinds {
+  flex-wrap: wrap;
+  justify-self: start;
+}
+
+.nc-runs {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
+}
+
+.nc-radio {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nc-scan {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.nc-scan .grow {
+  flex: 1;
+}
+
+.nc-apps {
+  display: grid;
+  gap: 8px;
+}
+
+.nc-app {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.nc-apphead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.nc-apphead small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.nc-pill {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.nc-pill.on {
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  color: var(--good);
+}
+
+.nc-model {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 6px;
+  border-radius: 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.nc-model:hover {
+  background: var(--soft);
+}
+
+.nc-model small {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.nc-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.nc-color {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1.5px var(--line);
+  cursor: pointer;
+}
+
+.nc-color[data-nc-color=''] {
+  background: conic-gradient(#ff6b6b, #ffd43b, #69db7c, #4dabf7, #b197fc, #ff6b6b);
+}
+
+.nc-color.on {
+  box-shadow: 0 0 0 2.5px var(--brand);
+}

@@ -44,7 +44,7 @@ const appSync = status =>
     session: 'app-only',
     cwd: 'C:/projects/app-only',
     agents: [],
-    ops: [{ id: 'app-op-1', type: 'log-detective', description: 'Find the 503s', status, label: 'Pulling logs', startTime: Date.now() }],
+    ops: [{ id: 'app-op-1', type: 'dev', description: 'Find the 503s', status, label: 'Pulling logs', startTime: Date.now() }],
     stopped: stops.splice(0),
   })
 
@@ -56,6 +56,16 @@ check(JSON.stringify(asked.body.stops) === '["app-op-1"]', 'its own session is a
 stops = [{ agentId: 'app-op-1', ok: true, note: '' }]
 await appSync('killed')
 check((await item('app-op-1')).status === 'killed', 'it ends as stopped')
+
+// A helper Claude starts by itself (not on the roster) is not shown.
+await call('POST', '/bridge/sync', {
+  session: 'app-only',
+  cwd: 'C:/projects/app-only',
+  agents: [],
+  ops: [{ id: 'app-op-2', type: 'web-fetch', description: 'Read a page', status: 'running', label: '', startTime: Date.now() }],
+  stopped: [],
+})
+check((await item('app-op-2')) === undefined, "a helper agent that isn't on the roster is not shown")
 
 // D. An agent on another model: its call is cut off here.
 const d = await call('POST', '/api/missions', { agent: 'slow-writer', text: 'D: write slowly so I can stop you' })
