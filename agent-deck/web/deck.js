@@ -89,6 +89,8 @@ const dayOf = ms => {
 const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches
 const state = {
   agents: [],
+  // The agent apps (such as the Codex CLI) agents can run on instead of Claude, as the server found them.
+  runners: [],
   feed: [],
   link: { online: false, sessions: 0 },
   isServerUp: true,
@@ -165,8 +167,14 @@ const isFinal = status => !LIVE.has(status) && !HELD.has(status)
 const nowOf = op => (op.trail.length > 0 ? op.trail[op.trail.length - 1] : op.label.split('\n')[0]?.trim()) || 'Getting started'
 const kindWord = agent => agent.category || `${SOURCE_WORD[agent.source] ?? 'project'}`
 const isOutside = agent => agent.source === 'outside'
-// Where an agent's answers come from: Claude in the app, or another model through its API.
-const engineOf = agent => (isOutside(agent) ? `${agent.model || 'model'} · ${agent.provider || 'API'}` : 'Claude')
+// The agent app one of your agents runs in instead of Claude (the Codex CLI), or ''.
+const RUNNER_NAMES = { codex: 'Codex CLI' }
+const appOf = agent => (agent?.runsOn ? RUNNER_NAMES[agent.runsOn] ?? agent.runsOn : '')
+const accessWord = agent => (agent?.runnerAccess === 'write' ? 'can edit files' : 'read only')
+// Agents that need no Claude app linked: the ones on other models, and the ones in another agent app.
+const needsNoLink = agent => isOutside(agent) || Boolean(agent?.runsOn)
+// Where an agent's answers come from: Claude in the app, another model through its API, or another agent app.
+const engineOf = agent => (isOutside(agent) ? `${agent.model || 'model'} · ${agent.provider || 'API'}` : agent.runsOn ? `${appOf(agent)} · ${accessWord(agent)}` : 'Claude')
 
 // The Claude model an agent runs on, as the deck names it: an alias from the list, or a full id
 // such as claude-haiku-5-5 read as "Haiku 5.5".
@@ -181,25 +189,37 @@ const modelInfo = id => {
 
   return { id, label, short: label.split(' ')[0], tag: 'set in its file', note: 'named in its agent file', price: '' }
 }
-const modelShort = agent => (isOutside(agent) ? agent.provider || 'API' : modelInfo(agent.claudeModel ?? '').short)
+const modelShort = agent => (isOutside(agent) ? agent.provider || 'API' : agent.runsOn ? appOf(agent).split(' ')[0] : modelInfo(agent.claudeModel ?? '').short)
 
 // The Model menu: your own agents only, since the choice is saved in the agent's file.
 const modelPicker = agent => {
   if (isOutside(agent)) {
     return ''
   }
-  const current = agent.claudeModel ?? ''
-  const choices = MODELS.some(one => one.id === current) ? MODELS : [...MODELS, modelInfo(current)]
+  const current = agent.runsOn ? `app:${agent.runsOn}:${agent.runnerAccess === 'write' ? 'write' : 'read'}` : (agent.claudeModel ?? '')
+  const claude = agent.claudeModel ?? ''
+  const choices = MODELS.some(one => one.id === claude) ? MODELS : [...MODELS, modelInfo(claude)]
   const options = choices.map(one => `<option value="${esc(one.id)}"${one.id === current ? ' selected' : ''}>${esc(one.label)} — ${esc(one.tag)}</option>`).join('')
-  const title = agent.canPickModel ? 'The Claude model this agent runs on. Saved in its agent file.' : "A project agent: set model: in the project's agent file."
+  // Another agent app shows when this PC has it, or when the agent already runs in it.
+  const apps = Object.keys(RUNNER_NAMES).filter(id => state.runners.some(one => one.id === id) || agent.runsOn === id)
+  const appOptions = apps
+    .flatMap(id => [
+      [`app:${id}:read`, `${RUNNER_NAMES[id]} — read only`],
+      [`app:${id}:write`, `${RUNNER_NAMES[id]} — can edit files`],
+    ])
+    .map(([value, label]) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}${state.runners.some(one => value.startsWith(`app:${one.id}:`)) ? '' : ' (not found)'}</option>`)
+    .join('')
+  const title = agent.canPickModel
+    ? 'What this agent runs on: a Claude model, or another agent app on this PC (such as the Codex CLI). Saved in its agent file.'
+    : "A project agent: set model: in the project's agent file."
 
-  return `<label class="modelpick" title="${esc(title)}"><span>Model</span><select data-model-for="${esc(agent.name)}"${agent.canPickModel ? '' : ' disabled'}>${options}</select></label>`
+  return `<label class="modelpick" title="${esc(title)}"><span>Runs on</span><select data-model-for="${esc(agent.name)}"${agent.canPickModel ? '' : ' disabled'}><optgroup label="Claude">${options}</optgroup>${appOptions && agent.canPickModel ? `<optgroup label="Another agent app">${appOptions}</optgroup>` : ''}</select></label>`
 }
 
 // The Effort menu, beside Model: how hard the agent thinks, saved in its file the same way.
 const effortInfo = id => EFFORTS.find(one => one.id === (id ?? '')) ?? EFFORTS[0]
 const effortPicker = agent => {
-  if (isOutside(agent)) {
+  if (isOutside(agent) || agent.runsOn) {
     return ''
   }
   const current = agent.claudeEffort ?? ''
@@ -440,7 +460,7 @@ const rowHtml = agent => {
 
   return `<div class="row${agent.name === state.selected ? ' on' : ''}" role="option" tabindex="0" aria-selected="${agent.name === state.selected}" data-name="${esc(agent.name)}">
     <span class="holder">${avatar(agent)}<i class="dot${busy ? ' live' : ''}"></i></span>
-    <div class="meta"><div class="name">${esc(agent.name)}${isOutside(agent) ? `<span class="model">${esc(agent.provider || 'API')}</span>` : ''}${state.pinned.has(agent.name) ? '<span class="pin">\u{1F4CC}</span>' : ''}</div><div class="sub">${sub}</div></div>
+    <div class="meta"><div class="name">${esc(agent.name)}${isOutside(agent) ? `<span class="model">${esc(agent.provider || 'API')}</span>` : agent.runsOn ? `<span class="model">${esc(appOf(agent).split(' ')[0])}</span>` : ''}${state.pinned.has(agent.name) ? '<span class="pin">\u{1F4CC}</span>' : ''}</div><div class="sub">${sub}</div></div>
     <div class="side-end"><span class="time">${when}</span>${unread ? `<span class="badge">${unread}</span>` : ''}</div></div>`
 }
 
@@ -559,7 +579,7 @@ const drawHead = () => {
   }
   const status = job
     ? `<div class="status live">● Working · ${esc(now)}</div>`
-    : `<div class="status">${isOutside(agent) ? esc(engineOf(agent)) : `${esc(kindWord(agent))} agent`} · ready</div>`
+    : `<div class="status">${needsNoLink(agent) ? esc(engineOf(agent)) : `${esc(kindWord(agent))} agent`} · ready</div>`
 
   $('head').innerHTML = `<button class="who" id="who" type="button" title="About this agent">${avatar(agent)}<span class="grow"><h2>${esc(agent.name)}</h2>${status}</span></button>
     ${modelPicker(agent)}${effortPicker(agent)}<button class="ghost" id="pin" type="button">${state.pinned.has(agent.name) ? 'Unpin' : 'Pin'}</button>`
@@ -569,7 +589,7 @@ const drawBanner = () => {
   const chosen = byName(state.selected)
   const text = !state.isServerUp
     ? 'The deck server is not answering. Start it again with npm start in the agent-deck folder.'
-    : !state.link.online && state.isLoaded && !(chosen && isOutside(chosen))
+    : !state.link.online && state.isLoaded && !(chosen && needsNoLink(chosen))
       ? 'Claude is not linked. Open the Claude app and type /deck there. Missions you send now wait until then.'
       : ''
 
@@ -578,6 +598,13 @@ const drawBanner = () => {
   }
   $('banner').hidden = text === ''
   $('banner').textContent = text
+}
+
+// An open profile, drawn again after a change it shows (such as where the agent runs).
+const redrawProfile = () => {
+  if (!$('profile').hidden) {
+    drawProfile()
+  }
 }
 
 const drawProfile = () => {
@@ -597,8 +624,16 @@ const drawProfile = () => {
       ? `~/.claude/agents/${agent.name}.md`
       : `.claude/agents/${agent.name}.md in the open project`
   const runsOn = modelInfo(agent.claudeModel ?? '')
+  const app = state.runners.find(one => one.id === agent.runsOn)
   const engine = isOutside(agent)
     ? `<p>Runs on <b>${esc(agent.model || 'its model')}</b> through ${esc(agent.provider || 'its API')}. It writes answers only: it can't read files, run commands or use tools.</p>`
+    : agent.runsOn
+    ? `<p>Runs in the <b>${esc(appOf(agent))}</b> on this PC${app ? ` (${esc(app.version)})` : ' — not found on this PC right now'}, with your own sign-in there. <b>${esc(accessWord(agent)[0].toUpperCase() + accessWord(agent).slice(1))}</b>${agent.runnerAccess === 'write' ? ': it may change files in its folder and its notes, nowhere else' : ': it reads files and runs commands that change nothing'}. It needs no Claude app linked.</p>
+      <form class="appset" data-app-for="${esc(agent.name)}">
+        <label>Starts in <input name="folder" value="${esc(agent.runnerFolder || '')}" placeholder="your home folder" autocomplete="off" /></label>
+        <label>Model <input name="model" value="${esc(agent.runnerModel || '')}" placeholder="the app's own default" autocomplete="off" /></label>
+        <button class="ghost" type="submit">Save</button>
+      </form>`
     : `<p>Runs on <b>${esc(runsOn.label)}</b>: ${esc(runsOn.note)}.${runsOn.price ? ` API price per million tokens, in / out: ${esc(runsOn.price)}.` : ''} Effort: <b>${esc(effortInfo(agent.claudeEffort).label)}</b>. ${agent.canPickModel ? 'Change them with the Model and Effort menus at the top.' : "Change them in the project's agent file."}</p>`
   const notes = `<button class="ghost" type="button" data-notes-agent="${esc(agent.name)}">Notes &amp; lessons${agent.taught ? ` (${agent.taught})` : ''}</button>`
   const tools = agent.canPickModel
@@ -667,12 +702,14 @@ const liveCard = op => {
   const stop = op.stopping ? '<span class="stopping">Stopping…</span>' : stopButton(op.id, 'Stop', 'ghost stop')
 
   return `<div class="card"><h4>${op.stopping ? 'Stopping…' : 'Working on it'} <span class="clock status live" data-since="${op.startedAt}">${clock(Date.now() - state.skew - op.startedAt)}</span></h4>
-    ${scene(agent, { busy: face(agent, 'busy', { bare: true }), happy: face(agent, 'happy', { bare: true }) })}${steps.join('')}<div class="foot"><span>Started ${timeOf(op.startedAt)} · ${op.outside ? `answering through ${esc(agentOf(op.agent).provider || 'its API')}` : `${op.model ? `on ${esc(modelInfo(op.model).label)} · ` : ''}${usageText(op) ? `${esc(usageText(op))} so far · ` : ''}follow it in the Claude app`}</span>${perks(op)}${stop}</div></div>`
+    ${scene(agent, { busy: face(agent, 'busy', { bare: true }), happy: face(agent, 'happy', { bare: true }) })}${steps.join('')}<div class="foot"><span>Started ${timeOf(op.startedAt)} · ${op.runner ? `working in the ${esc(RUNNER_NAMES[op.runner] ?? op.runner)} on this PC${usageText(op) ? ` · ${esc(usageText(op))} so far` : ''}` : op.outside ? `answering through ${esc(agentOf(op.agent).provider || 'its API')}` : `${op.model ? `on ${esc(modelInfo(op.model).label)} · ` : ''}${usageText(op) ? `${esc(usageText(op))} so far · ` : ''}follow it in the Claude app`}</span>${perks(op)}${stop}</div></div>`
 }
 
 const heldText = op =>
   ({
-    queued: op.outside
+    queued: op.runner
+      ? `In line. The ${RUNNER_NAMES[op.runner] ?? op.runner} runs a couple of missions at a time.`
+      : op.outside
       ? 'In line. A few others are answering first.'
       : state.link.online
         ? 'Got it. Claude will pick this up in a moment.'
@@ -1048,6 +1085,7 @@ const refresh = async () => {
     const data = await api('/api/state')
 
     state.agents = Array.isArray(data.agents) ? data.agents : []
+    state.runners = Array.isArray(data.runners) ? data.runners : []
     state.feed = (Array.isArray(data.feed) ? data.feed : []).map(op => ({
       ...op,
       text: String(op.text ?? ''),
@@ -1509,6 +1547,39 @@ const wire = () => {
     }
   })
   $('flows-btn').addEventListener('click', () => flows?.toggle())
+  // An agent in another agent app: where it starts, and its model, saved in its file.
+  document.addEventListener('submit', async event => {
+    const form = event.target.closest?.('form[data-app-for]')
+
+    if (!form) {
+      return
+    }
+    event.preventDefault()
+    const name = form.dataset.appFor
+    const agent = byName(name)
+    const button = form.querySelector('button')
+
+    button.disabled = true
+
+    try {
+      const saved = await api('/api/agents/runner', {
+        agent: name,
+        runner: agent?.runsOn ?? '',
+        folder: form.elements.folder.value,
+        model: form.elements.model.value,
+      })
+
+      toast({ agent: agentOf(name), title: `${name} is set`, text: `Starts in ${saved.folder || 'your home folder'}, on ${saved.model || "the app's own default model"}.` })
+    } catch (error) {
+      toast({ agent: agentOf(name), title: 'Could not save that', text: error.message, isBad: true })
+    }
+    button.disabled = false
+    await refresh()
+
+    if (!$('profile').hidden) {
+      drawProfile()
+    }
+  })
   // Every Model menu (chat header, flow board): the pick is saved in the agent's file.
   document.addEventListener('change', async event => {
     const pick = event.target.closest?.('select[data-model-for], select[data-effort-for]')
@@ -1518,6 +1589,40 @@ const wire = () => {
     }
     const isModel = pick.dataset.modelFor !== undefined
     const name = isModel ? pick.dataset.modelFor : pick.dataset.effortFor
+    const app = isModel ? /^app:(\w+):(read|write)$/.exec(pick.value) : null
+
+    // Another agent app: saved as runs_on and its access, not as a Claude model.
+    if (app) {
+      pick.disabled = true
+
+      try {
+        await api('/api/agents/runner', { agent: name, runner: app[1], access: app[2] })
+        toast({
+          agent: agentOf(name),
+          title: `${name} now runs in the ${RUNNER_NAMES[app[1]] ?? app[1]}`,
+          text: `${app[2] === 'write' ? 'It may change files in its folder.' : 'Read only.'} It runs on this PC with your own sign-in there, and needs no Claude app linked. Set its folder in its profile.`,
+        })
+      } catch (error) {
+        toast({ agent: agentOf(name), title: 'Could not change where it runs', text: error.message, isBad: true })
+      }
+      pick.blur()
+      await refresh()
+      redrawProfile()
+
+      return
+    }
+
+    // Back from another agent app to a Claude model: drop runs_on first.
+    if (isModel && byName(name)?.runsOn) {
+      try {
+        await api('/api/agents/runner', { agent: name, runner: '' })
+      } catch (error) {
+        toast({ agent: agentOf(name), title: 'Could not move it back to Claude', text: error.message, isBad: true })
+        await refresh()
+
+        return
+      }
+    }
     const choice = isModel ? modelInfo(pick.value) : effortInfo(pick.value)
     const note = `${choice.note[0].toUpperCase()}${choice.note.slice(1)}. Saved in its agent file.`
 
@@ -1537,6 +1642,7 @@ const wire = () => {
     }
     pick.blur()
     await refresh()
+    redrawProfile()
   })
   $('az').addEventListener('click', event => {
     const letter = event.target.dataset.letter

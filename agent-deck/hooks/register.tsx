@@ -66,6 +66,9 @@ let rows: DeckOp[] = []
 let sessionId = ''
 let sessionCwd = ''
 let bridge: Bridge | undefined
+// Agents that run in another agent app (the Codex CLI), as the server last said: agent -> app name.
+// Their missions go to the server, which runs them; this panel never starts them on Claude.
+let elsewhere: Record<string, string> = {}
 let isLinked: boolean | undefined
 let quietTicks = 0
 let isTicking = false
@@ -204,6 +207,26 @@ const ordersIn = (text: string): Order[] => {
   }
 }
 
+// The agents the server runs in another agent app: plain names and app names only.
+const elsewhereIn = (text: string): Record<string, string> => {
+  try {
+    const answer: unknown = JSON.parse(text)
+    const map = typeof answer === 'object' && answer !== null ? (answer as { elsewhere?: unknown }).elsewhere : undefined
+
+    if (typeof map !== 'object' || map === null) {
+      return {}
+    }
+
+    return Object.fromEntries(
+      Object.entries(map as Record<string, unknown>)
+        .filter((pair): pair is [string, string] => /^[\w:.-]{1,80}$/.test(pair[0]) && typeof pair[1] === 'string')
+        .map(([name, app]) => [name, app.slice(0, 40)]),
+    )
+  } catch {
+    return {}
+  }
+}
+
 // The agents the server asks this session to stop: plain ids only.
 const stopsIn = (text: string): string[] => {
   try {
@@ -292,6 +315,7 @@ const link = async ($: EngineInterface): Promise<void> => {
   reports.splice(0, sentReports)
   stopped.splice(0, sentStopped)
   await setLinked($, true)
+  elsewhere = elsewhereIn(answer.text)
   const stops = stopsIn(answer.text).filter(id => !stopTried.has(id))
 
   for (const agentId of stops) {
@@ -353,6 +377,32 @@ const deploy = async ($: EngineInterface, agent: DeckAgent, mission: string): Pr
 
   if (text === '') {
     $.ui.toast('Type a mission first, or pick a quick mission.')
+
+    return
+  }
+  const app = elsewhere[agent.name]
+
+  // An agent that runs in another agent app: the server runs its mission, never Claude.
+  if (app !== undefined) {
+    const sent =
+      bridge === undefined
+        ? undefined
+        : await $.http
+            .fetch(`${bridge.url}/api/missions`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-deck-token': bridge.token },
+              body: JSON.stringify({ agent: agent.name, text }),
+            })
+            .catch(() => undefined)
+
+    if (sent === undefined || !sent.ok) {
+      $.ui.toast(`${agent.name} runs on the ${app}, and Sortie's server didn't take the mission. Is the server running?`)
+
+      return
+    }
+    $.ui.toast(`${agent.name} runs on the ${app}: Sortie started it. Follow it in the browser deck.`)
+    typed.delete(agent.name)
+    await update($, view, now => ({ ...now, selected: agent.name, draft: '' }))
 
     return
   }

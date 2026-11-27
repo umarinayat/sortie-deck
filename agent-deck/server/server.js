@@ -18,6 +18,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { BUILT_INS, EFFORTS, MODELS, effortOf, modelOf, parseAgent } from '../hooks/roster.js'
+import { codexArgs, findCodex, readEvent, startCodex, stopTree } from './runners.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = Number(process.env.DECK_PORT ?? 7331)
@@ -41,6 +42,11 @@ const PROVIDERS = {
 }
 const MAX_OUTSIDE = 3
 const OUTSIDE_TIMEOUT_MS = 5 * 60000
+// Agents that run in another agent app (the Codex CLI): a couple at a time, half an hour each at most.
+const MAX_CLI = 2
+const CLI_TIMEOUT_MS = Number(process.env.DECK_CLI_TIMEOUT_MS) || 30 * 60000
+const CLI_OUT_DIR = path.join(DATA, 'cli-out')
+const RUNNER_NAMES = { codex: 'Codex CLI' }
 const URLS = [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]
 const ACTIVE = new Set(['queued', 'dispatched', 'pending', 'running', 'waiting'])
 const WORKING = new Set(['pending', 'running', 'waiting'])
@@ -144,6 +150,30 @@ let counter = 0
 let rosterCache = { at: 0, agents: [] }
 let outsideCache = { at: 0, agents: [] }
 let runningOutside = 0
+let runningCli = 0
+// The Codex CLI this PC has (the newest found), looked for at start and every ten minutes.
+let codex = { at: 0, found: undefined, looking: undefined }
+
+const lookForCodex = () => {
+  codex.looking ??= findCodex()
+    .then(found => {
+      codex = { at: Date.now(), found, looking: undefined }
+    })
+    .catch(() => {
+      codex = { at: Date.now(), found: undefined, looking: undefined }
+    })
+
+  return codex.looking
+}
+
+// The agent apps agents can run on, for the page: only the ones this PC has.
+const runnerList = () => {
+  if (Date.now() - codex.at > 10 * 60000) {
+    void lookForCodex()
+  }
+
+  return codex.found ? [{ id: 'codex', name: RUNNER_NAMES.codex, version: codex.found.versionText }] : []
+}
 
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '')
 
@@ -177,9 +207,11 @@ const userAgents = () => {
       const agent = parseAgent(source, 'user')
 
       if (agent !== undefined) {
-        found.push(agent)
+        const fields = frontmatter(source)?.fields ?? new Map()
+
+        found.push({ ...agent, ...runnerFields(fields) })
         agentFiles.set(agent.name, file)
-        agentMemory.set(agent.name, (frontmatter(source)?.fields.get('memory') ?? '').toLowerCase())
+        agentMemory.set(agent.name, (fields.get('memory') ?? '').toLowerCase())
       }
     }
   } catch {
@@ -188,6 +220,24 @@ const userAgents = () => {
   rosterCache = { at: Date.now(), agents: found }
 
   return found
+}
+
+// Which agent app one of your agents runs on, from its file: `runs_on: codex`, with
+// `runner_access: read|write`, `runner_folder:` (where it starts; it may change files only there
+// when it can write) and `runner_model:` (else the app's own default). No `runs_on`: Claude.
+const runnerFields = fields => {
+  const runsOn = (fields.get('runs_on') ?? '').toLowerCase()
+
+  if (!Object.hasOwn(RUNNER_NAMES, runsOn)) {
+    return { runsOn: '' }
+  }
+
+  return {
+    runsOn,
+    runnerAccess: (fields.get('runner_access') ?? '').toLowerCase() === 'write' ? 'write' : 'read',
+    runnerFolder: (fields.get('runner_folder') ?? '').slice(0, 400),
+    runnerModel: /^[\w.:-]{1,60}$/.test(fields.get('runner_model') ?? '') ? fields.get('runner_model') : '',
+  }
 }
 
 // The frontmatter's own fields and the text under it, for the fields parseAgent does not read.
@@ -300,9 +350,23 @@ const roster = () => {
       // deck may change it. A project agent's model is changed in the project's file.
       const file = agent.source === 'user' ? mine.get(agent.name) : undefined
 
-      return file
-        ? { ...agent, claudeModel: file.claudeModel, claudeEffort: file.claudeEffort, canPickModel: true, notes: agentMemory.get(agent.name) ?? '' }
-        : { ...agent, canPickModel: false, notes: '' }
+      if (file) {
+        const { runsOn = '', runnerAccess = 'read', runnerFolder = '', runnerModel = '' } = file
+
+        return {
+          ...agent,
+          claudeModel: file.claudeModel,
+          claudeEffort: file.claudeEffort,
+          runsOn,
+          runnerAccess,
+          runnerFolder,
+          runnerModel,
+          canPickModel: true,
+          notes: agentMemory.get(agent.name) ?? '',
+        }
+      }
+
+      return { ...agent, runsOn: '', canPickModel: false, notes: '' }
     })
 }
 
@@ -397,6 +461,7 @@ const allItems = () => {
       cost: one.cost ?? 0,
       schedule: one.schedule ?? '',
       files: one.files ?? [],
+      runner: one.runner ?? '',
     })),
     ...[...appOps.values()]
       .filter(op => !claimed.has(op.id))
@@ -451,6 +516,7 @@ const snapshot = () => {
     runs: runs.map(runView),
     flowsVersion,
     schedules,
+    runners: runnerList(),
     now: Date.now(),
   }
 }
@@ -627,6 +693,162 @@ const runOutside = async (mission, agent) => {
   }
 }
 
+// One step of an agent app's work, as the page shows it: the last dozen steps, the newest as its label.
+const addStep = (mission, step) => {
+  const trail = [...(mission.trail ?? []), step].slice(-12)
+
+  Object.assign(mission, { trail, label: step })
+}
+
+// What an agent running in another app is told around its own instructions.
+const appPrompt = ({ agent, mission, folder, notesDir }) => {
+  let instructions = ''
+
+  try {
+    instructions = frontmatter(fs.readFileSync(agentFiles.get(agent.name) ?? '', 'utf8'))?.body ?? ''
+  } catch {
+    // the file went away; the description stands in
+  }
+  const canWrite = agent.runnerAccess === 'write'
+  const taught = lessonsText(agent.name)
+
+  return [
+    instructions || `You are ${agent.name}. ${agent.description}`,
+    '---',
+    `You are the "${agent.name}" agent, started from Sortie (the user's deck for their agents) and running in the ${RUNNER_NAMES[agent.runsOn]}.`,
+    '',
+    "- Your instructions above were written for Claude Code. Where they name a tool you don't have here (ToolSearch, the Chrome tools, Skill, subagents, Read, Grep or Edit as tools), use your own shell and file tools instead, or skip that part and say so in your report.",
+    canWrite
+      ? `- Access: you can change files in ${folder} and in your notes folder, and nowhere else. Change only what the mission and your instructions allow.`
+      : "- Access: read only. You can read files and run commands that change nothing. You can't change any file in this run, so don't try.",
+    `- Your notes: ${notesDir} (MEMORY.md and the notes it lists). Read them first if they are there.${canWrite ? ' Update them as your instructions say.' : " You can't write them in this run."}`,
+    `- You start in ${folder}. Today is ${new Date().toDateString()}.`,
+    '- Your last message is your report to the user. Make it complete, in Markdown.',
+    ...(taught ? ['', taught] : []),
+    '',
+    'The mission, from the user:',
+    '',
+    mission.text,
+    ...(filesText(mission) ? ['', filesText(mission)] : []),
+  ].join('\n')
+}
+
+// One mission for an agent that runs in another agent app (the Codex CLI), started on this PC with
+// the agent's instructions and the mission. Its last message is the report.
+const runInApp = async (mission, agent) => {
+  const fail = note => Object.assign(mission, { status: 'failed', note, label: '', endedAt: Date.now() })
+
+  if (codex.found === undefined) {
+    await lookForCodex()
+  }
+  const app = codex.found
+
+  if (app === undefined) {
+    return fail(`${agent.name} runs on the ${RUNNER_NAMES[agent.runsOn]}, but none was found on this PC. Install the Codex app or the Codex CLI and sign in, or set CODEX_PATH, then send again.`)
+  }
+  const folder = path.resolve(agent.runnerFolder.replace(/^~(?=$|[\\/])/, os.homedir()) || os.homedir())
+
+  if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) {
+    return fail(`Its folder ${folder} is not there. Pick another one in its profile.`)
+  }
+  const notesDir = path.join(MEMORY_DIR, agent.name)
+  const outFile = path.join(CLI_OUT_DIR, `${mission.id}.md`)
+  const images = (mission.files ?? [])
+    .map(one => uploads.get(one.id))
+    .filter(meta => meta && kindOf(meta.ext) === 'image')
+    .map(fullPathOf)
+
+  fs.mkdirSync(CLI_OUT_DIR, { recursive: true })
+
+  if (agent.runnerAccess === 'write') {
+    fs.mkdirSync(notesDir, { recursive: true })
+  }
+  const args = codexArgs({ codex: app, folder, access: agent.runnerAccess, outFile, notesDir, model: agent.runnerModel, images })
+  const prompt = appPrompt({ agent, mission, folder, notesDir })
+  let error = ''
+  let lastMessage = ''
+  let stderr = ''
+  let timedOut = false
+  let child
+
+  Object.assign(mission, { status: 'running', startedAt: Date.now(), trail: [], usedModel: '' })
+  addStep(mission, `Starting the ${RUNNER_NAMES[agent.runsOn]}`)
+
+  try {
+    child = startCodex({ codex: app, args, folder, prompt })
+  } catch (failure) {
+    return fail(`Could not start the ${RUNNER_NAMES[agent.runsOn]}: ${failure?.message ?? failure}`)
+  }
+  // Your Stop reaches the app through the mission, as it does an API call.
+  mission.controller = { abort: () => stopTree(child) }
+
+  if (mission.stopRequested) {
+    stopTree(child)
+  }
+  const timer = setTimeout(() => {
+    timedOut = true
+    stopTree(child)
+  }, CLI_TIMEOUT_MS)
+  let buffer = ''
+
+  child.stdout.on('data', chunk => {
+    buffer += chunk.toString('utf8')
+    const lines = buffer.split('\n')
+
+    buffer = lines.pop() ?? ''
+
+    for (const line of lines) {
+      const event = readEvent(line)
+
+      if (event.step) addStep(mission, event.step)
+      if (event.message) lastMessage = event.message
+      if (event.error) error = event.error
+      if (event.tokens) mission.tokens = (mission.tokens ?? 0) + event.tokens
+    }
+  })
+  child.stderr.on('data', chunk => {
+    stderr = `${stderr}${chunk.toString('utf8')}`.slice(-4000)
+  })
+  const code = await new Promise(resolve => {
+    child.on('error', failure => {
+      error ||= failure.message
+      resolve(-1)
+    })
+    child.on('close', resolve)
+  })
+
+  clearTimeout(timer)
+  delete mission.controller
+  let report = ''
+
+  try {
+    report = fs.readFileSync(outFile, 'utf8').trim()
+  } catch {
+    // no last message was written
+  }
+  fs.rmSync(outFile, { force: true })
+  report ||= lastMessage.trim()
+
+  if (mission.stopRequested) {
+    return Object.assign(mission, { status: 'killed', note: 'Stopped by you.', label: '', endedAt: Date.now() })
+  }
+
+  if (timedOut) {
+    return fail(`No result within ${Math.round(CLI_TIMEOUT_MS / 60000)} minutes, so Sortie stopped it.`)
+  }
+
+  if (report === '' || (code !== 0 && error)) {
+    const lastLog = stderr
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line !== '' && !/^\d{4}-\d\d-\d\dT.*\b(WARN|INFO|DEBUG)\b/.test(line))
+      .pop()
+
+    return fail(error || lastLog?.slice(0, 300) || `The ${RUNNER_NAMES[agent.runsOn]} ended (code ${code}) without a report.`)
+  }
+  Object.assign(mission, { status: 'completed', report: report.slice(0, 60000), label: 'Done', endedAt: Date.now() })
+}
+
 // Your Stop button. A mission still waiting is cancelled here; one on another model has its call
 // aborted here; a Claude agent is stopped by the panel in the app, which this asks at its next sync.
 const requestStop = body => {
@@ -663,16 +885,38 @@ const requestStop = body => {
   return { status: 202, body: { status: 'stopping' } }
 }
 
-// Agents on other models run here, a few at a time; the rest wait in line.
+// Agents on other models, and agents that run in another agent app, run here, a few at a time;
+// the rest wait in line.
 const pump = () => {
   const agents = outsideAgents()
 
   for (const mission of missions) {
-    if (runningOutside >= MAX_OUTSIDE) {
-      return
+    if (mission.outside && mission.runner && mission.status === 'queued') {
+      if (runningCli >= MAX_CLI) {
+        continue
+      }
+      const agent = userAgents().find(one => one.name === mission.agent && one.runsOn === mission.runner)
+
+      if (agent === undefined) {
+        Object.assign(mission, { status: 'failed', note: `It no longer runs on ${RUNNER_NAMES[mission.runner] ?? mission.runner}, or its file is gone.`, endedAt: Date.now() })
+
+        continue
+      }
+      runningCli += 1
+      mission.status = 'pending'
+      void runInApp(mission, agent).finally(() => {
+        runningCli -= 1
+        pump()
+      })
+
+      continue
     }
 
-    if (mission.outside && mission.status === 'queued') {
+    if (runningOutside >= MAX_OUTSIDE) {
+      continue
+    }
+
+    if (mission.outside && !mission.runner && mission.status === 'queued') {
       const agent = agents.find(one => one.name === mission.agent)
 
       if (agent === undefined) {
@@ -691,10 +935,14 @@ const pump = () => {
 }
 
 // The Claude model a mission runs on: the one its agent's file names, or empty for the session's.
-const modelFor = target => (target.source === 'outside' ? '' : modelOf(target.claudeModel))
+const modelFor = target => (target.source === 'outside' || target.runsOn ? '' : modelOf(target.claudeModel))
+
+// Where a mission for this agent runs: the Claude app, this server through an API, or this server
+// through another agent app.
+const placeOf = target => ({ isOutside: target.source === 'outside' || Boolean(target.runsOn), runner: target.runsOn ?? '' })
 
 // One mission into the queue. `title` and `flow` are set for a step of a flow; `files` are attachments.
-const addMission = ({ agent, brief, isOutside, model = '', title, flow, files = [] }) => {
+const addMission = ({ agent, brief, isOutside, runner = '', model = '', title, flow, files = [] }) => {
   counter += 1
   const mission = {
     id: `m${counter}-${crypto.randomBytes(4).toString('hex')}`,
@@ -704,6 +952,7 @@ const addMission = ({ agent, brief, isOutside, model = '', title, flow, files = 
     createdAt: Date.now(),
     // Missions for agents on other models never go to the Claude app: this server runs them.
     outside: isOutside,
+    ...(runner ? { runner } : {}),
     model,
     ...(title === undefined ? {} : { title, flow }),
     ...(files.length > 0 ? { files } : {}),
@@ -750,7 +999,7 @@ const queueMission = body => {
   const mission = addMission({
     agent: name,
     brief: brief || 'Look at the attached files.',
-    isOutside: target.source === 'outside',
+    ...placeOf(target),
     model: modelFor(target),
     files: attached.files,
   })
@@ -843,6 +1092,69 @@ const setAgentField = (key, choices) => body => {
 const setAgentModel = setAgentField('model', MODELS)
 const setAgentEffort = setAgentField('effort', EFFORTS)
 
+// "Runs on": Claude (no runs_on line) or another agent app, with what it may touch and where it
+// starts. Only the fields sent change; the folder and model are kept for the next time.
+const setAgentRunner = body => {
+  const name = text(body?.agent, 80)
+  const runner = text(body?.runner, 20)
+  const file = fileOfAgent(name)
+
+  if (runner !== '' && !Object.hasOwn(RUNNER_NAMES, runner)) {
+    return { status: 400, body: { error: 'Pick Claude or one of the agent apps in the list.' } }
+  }
+
+  if (runner !== '' && runnerList().every(one => one.id !== runner)) {
+    return { status: 400, body: { error: `The ${RUNNER_NAMES[runner]} is not on this PC.` } }
+  }
+
+  if (file === undefined) {
+    return { status: 404, body: { error: NOT_YOURS } }
+  }
+  const changes = [['runs_on', runner]]
+
+  if (runner === '') {
+    changes.push(['runner_access', ''])
+  } else if (body?.access !== undefined) {
+    if (!['read', 'write'].includes(body.access)) {
+      return { status: 400, body: { error: 'Access is read or write.' } }
+    }
+    changes.push(['runner_access', body.access === 'write' ? 'write' : ''])
+  }
+
+  if (body?.folder !== undefined) {
+    const raw = text(body.folder, 400).trim()
+    const folder = path.resolve(raw.replace(/^~(?=$|[\\/])/, os.homedir()) || os.homedir())
+
+    if (raw !== '' && !(fs.existsSync(folder) && fs.statSync(folder).isDirectory())) {
+      return { status: 400, body: { error: `There is no folder ${folder}.` } }
+    }
+    changes.push(['runner_folder', raw === '' ? '' : `"${folder.replace(/\\/g, '/').replace(/"/g, '')}"`])
+  }
+
+  if (body?.model !== undefined) {
+    const model = text(body.model, 60).trim()
+
+    if (model !== '' && !/^[\w.:-]{1,60}$/.test(model)) {
+      return { status: 400, body: { error: "That doesn't look like a model name." } }
+    }
+    changes.push(['runner_model', model])
+  }
+  const before = fs.readFileSync(file, 'utf8')
+  let after = before
+
+  for (const [key, value] of changes) {
+    after = setFrontmatterLine(after, key, value)
+
+    if (after === undefined) {
+      return { status: 400, body: { error: 'Its file has no frontmatter to put this in.' } }
+    }
+  }
+  writeAgentFile(file, before, after)
+  const agent = userAgents().find(one => one.name === name)
+
+  return { status: 200, body: { agent: name, runsOn: agent?.runsOn ?? '', access: agent?.runnerAccess ?? 'read', folder: agent?.runnerFolder ?? '', model: agent?.runnerModel ?? '' } }
+}
+
 // The editor in the deck: the whole file, read and written; the old one is kept as a backup.
 const readAgentFile = name => {
   const file = fileOfAgent(text(name, 80))
@@ -917,7 +1229,7 @@ const handOff = body => {
   const mission = addMission({
     agent: name,
     brief,
-    isOutside: target.source === 'outside',
+    ...placeOf(target),
     model: modelFor(target),
     title: `From ${item.agent}: ${firstLine(ask)}`.slice(0, 200),
   })
@@ -1252,7 +1564,7 @@ const tidyNow = body => {
   if (target === undefined || reachOf(name) !== 'notes') {
     return { status: 400, body: { error: 'Only an agent with a notes folder can tidy its notes.' } }
   }
-  const mission = addMission({ agent: name, brief: TIDY_TEXT, isOutside: false, model: modelFor(target), title: 'Tidy your notes' })
+  const mission = addMission({ agent: name, brief: TIDY_TEXT, ...placeOf(target), model: modelFor(target), title: 'Tidy your notes' })
 
   return { status: 201, body: { id: mission.id } }
 }
@@ -1902,7 +2214,7 @@ const startStep = (run, node) => {
   const mission = addMission({
     agent: node.agent,
     brief: briefFor(run, node, target.source === 'outside'),
-    isOutside: target.source === 'outside',
+    ...placeOf(target),
     model: modelFor(target),
     title: `${run.name} · step ${node.number}: ${task || 'carry on the flow'}`.slice(0, 200),
     flow: { runId: run.id, name: run.name, step: node.number, of: run.nodes.length },
@@ -2278,7 +2590,7 @@ const fireSchedule = (one, word) => {
   const mission = addMission({
     agent: one.target,
     brief: one.text,
-    isOutside: target.source === 'outside',
+    ...placeOf(target),
     model: modelFor(target),
     title: `Scheduled: ${firstLine(one.text)}`.slice(0, 200),
   })
@@ -2529,6 +2841,8 @@ const sync = body => {
       ...(one.model ? { model: one.model } : {}),
     })),
     stops,
+    // Agents that run in another agent app: the panel sends their missions here instead of starting them.
+    elsewhere: Object.fromEntries(userAgents().filter(agent => agent.runsOn).map(agent => [agent.name, RUNNER_NAMES[agent.runsOn]])),
     isRunner,
   }
 }
@@ -2616,6 +2930,7 @@ const loadHistory = () => {
 const FLOW_ROUTES = {
   '/api/agents/model': setAgentModel,
   '/api/agents/effort': setAgentEffort,
+  '/api/agents/runner': setAgentRunner,
   '/api/agents/file': saveAgentFile,
   '/api/handoff': handOff,
   '/api/runner': chooseRunner,
@@ -2794,6 +3109,7 @@ const server = http.createServer(async (req, res) => {
 })
 
 loadHistory()
+void lookForCodex()
 
 // Each agent's feedback notes, written again at start: its MEMORY.md may have lost the line.
 for (const name of new Set([...feedback.lessons, ...feedback.ratings].map(one => one.agent))) {

@@ -11,7 +11,7 @@ It runs on your own machine with your own Claude Code. The deck never sees an AP
 - **Every agent is a chat.** Give it a mission like a message, watch it work, read its report. Each report shows what it cost.
 - **Flows.** Connect agents with arrows so each hands its work to the next: PM drafts the ticket, the developer builds it, QA tests it. Add an **"Ask me first"** gate on any arrow, or send a failed QA result back to the developer for a set number of rounds. Keep as many flows as you like, each as a tab you can rename and reorder.
 - **Schedules.** Start an agent or a flow by itself on the days and hours you pick, such as a stand-up draft every weekday morning.
-- **The right model for each agent.** Pick each agent's Claude model and how hard it thinks. Agents can also run on other models (Ollama, DeepSeek, OpenRouter, or any OpenAI-style API), with a badge naming the provider.
+- **Not only Claude.** Pick each agent's Claude model and how hard it thinks, or run it in the **Codex CLI** on your PC: the same agent, with real tools (files, commands, code edits) on OpenAI's models, read only or allowed to edit one folder, with no Claude app needed. Agents can also answer through other models' APIs (Ollama, DeepSeek, OpenRouter, or any OpenAI-style API), with a badge naming the provider.
 - **Teach your agents.** Rate a report or write a lesson; the deck keeps a short list of lessons the agent reads before every mission.
 - **Attach files** (images, PDFs, text) to a mission.
 - **Fewer tokens.** Flow steps pass on a short hand-over instead of whole reports. The agents get small tools that shrink data before reading it: `digest` (logs, JSON, diffs, long documents), `webtext` (a web page as short keyword-filtered text) and `postcheck` (posts and store listings against each platform's limits).
@@ -39,7 +39,7 @@ They learn each project the first time (from `CLAUDE.md`, the README and the CI 
 - The **Claude desktop app** with Claude Code. Missions run in a Claude session there.
 - **Node.js 20+.** The server has no dependencies, so there's nothing to install.
 - Built and tested on **Windows 11**. It is plain Node and web code and should work on macOS and Linux, but that isn't tested yet.
-- Optional: the GitHub CLI (`gh`) for the software agents, Chrome with Claude in Chrome for sites without a CLI, Ollama for local models.
+- Optional: the GitHub CLI (`gh`) for the software agents, Chrome with Claude in Chrome for sites without a CLI, the Codex app or CLI to run agents on OpenAI's models, Ollama for local models.
 
 ## Quick start
 

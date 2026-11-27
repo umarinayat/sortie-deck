@@ -164,6 +164,17 @@ Your own agents can also run on DeepSeek, OpenRouter, a local Ollama model, or a
 
 Claude Code's own agents (general-purpose, Explore, Plan, claude-code-guide) are not shown in the browser deck.
 
+## Run an agent in another agent app (the Codex CLI)
+
+Agents on other models above only write answers. To give one of your agents real tools on a model other than Claude, run it in the **Codex CLI** instead: it reads files, runs commands and edits code in its own sandbox, signed in with your own ChatGPT account or OpenAI key.
+
+- **Pick it** in the agent's **Runs on** menu, under "Another agent app": **Codex CLI — read only** (it reads files and runs commands that change nothing) or **Codex CLI — can edit files** (it may change files in its folder and its notes folder, nowhere else). The menu shows the Codex choices only when Sortie finds Codex on this PC.
+- **Its folder and model:** in its profile (click its face at the top), **Starts in** is the folder it works in (your home folder if empty), and **Model** is the Codex model (Codex's own default if empty). Saved in its file as `runs_on: codex`, `runner_access: write`, `runner_folder:` and `runner_model:`.
+- **What it gets:** its own instructions, a short note on what it may touch and where its notes are, its lessons, the mission and any attached files (images are passed to Codex as images). Its last message is the report.
+- **It needs no Claude app.** Sortie's server starts Codex itself, two missions at a time, half an hour each at most. Flows, schedules, Stop, Teach and "Send to…" work as for any agent. In the Claude app's panel, a mission for such an agent is handed to Sortie's server rather than started on Claude.
+- **Which Codex:** the newest Sortie finds, of the Codex desktop app's own CLI and `codex` on your PATH. Set `CODEX_PATH` to use another. If Codex says a model isn't available on your plan, update Codex or set a model your plan has.
+- **Costs:** the report shows the tokens Codex counted. What they cost depends on your ChatGPT plan or API key, not on Sortie.
+
 ## Speech bubbles
 
 Only agents at work tell jokes, in a comic speech bubble beside their face, sometimes about their own mission ("Minute 76 of ..."). Every other agent sleeps: closed eyes, and a "Zzz" thought bubble. Send one a mission and it wakes up. Rest the pointer on a face to hear it. The smiley button next to the title turns bubbles off and on. The jokes live in `web/jokes.js`, grouped by the kind of work an agent does; the deck remembers which it has told, so none comes back until all have been used.

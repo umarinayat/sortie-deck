@@ -557,7 +557,7 @@ export const initFlows = ctx => {
       : ''
 
     panel.innerHTML = `<header>${avatar(agent)}<b>${esc(node.agent)}</b>${close}</header>
-      ${picker ? `<div class="fmodelrow">${picker}${effortPicker(agent)}<small>${esc(modelInfo(agent.claudeModel ?? '').note)}. Model and effort belong to the agent, so this changes them everywhere.</small></div>` : ''}
+      ${picker ? `<div class="fmodelrow">${picker}${effortPicker(agent)}<small>${esc(agent.runsOn ? 'Runs in another agent app on this PC, with no Claude app needed' : modelInfo(agent.claudeModel ?? '').note)}. This belongs to the agent, so it changes it everywhere.</small></div>` : ''}
       <label class="flabel" for="f-task">Its task in this flow</label>
       <textarea id="f-task" rows="7" placeholder="What should ${esc(node.agent)} do with what it gets? Leave empty to let it carry on from the reports before it.">${esc(node.task)}</textarea>
       ${ideas.length ? `<div class="quick">${ideas.map(one => `<button class="chip" type="button" data-ftask="${esc(one.text)}">${esc(one.label)}</button>`).join('')}</div>` : ''}

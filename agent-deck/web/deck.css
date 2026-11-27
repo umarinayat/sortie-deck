@@ -624,6 +624,38 @@ kbd {
   color: var(--muted);
 }
 
+/* An agent in another agent app: where it starts, and its model. */
+.appset {
+  display: grid;
+  gap: 8px;
+  margin: -4px 0 12px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.appset label {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.appset input {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.appset button {
+  justify-self: end;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

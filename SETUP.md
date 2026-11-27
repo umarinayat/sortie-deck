@@ -18,6 +18,7 @@ The files in `agents/` and `deck-data/` are the source copies. After you change 
 - **The Claude desktop app** with Claude Code. The deck's missions run in a Claude session there.
 - **The GitHub CLI (`gh`), signed in,** for the agents that read and write issues and pull requests on GitHub.
 - **Google Chrome with Claude in Chrome** (optional), for trackers, code hosts and chats that have no CLI or connector.
+- **The Codex app or the Codex CLI, signed in** (optional), to run any of your agents on OpenAI's models with their own tools: pick "Codex CLI" in the agent's **Runs on** menu. Sortie finds it by itself.
 
 ## Steps
 
