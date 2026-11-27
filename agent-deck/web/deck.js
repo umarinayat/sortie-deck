@@ -580,7 +580,7 @@ const drawHead = () => {
   }
   const status = job
     ? `<div class="status live">● Working · ${esc(now)}</div>`
-    : `<div class="status">${needsNoLink(agent) ? esc(engineOf(agent)) : `${esc(kindWord(agent))} agent`} · ready</div>`
+    : `<div class="status">${needsNoLink(agent) ? esc(engineOf(agent)) : `${esc(kindWord(agent) === 'yours' ? 'your' : kindWord(agent))} agent`} · ready</div>`
 
   $('head').innerHTML = `<button class="who" id="who" type="button" title="About this agent">${avatar(agent)}<span class="grow"><h2>${esc(agent.name)}</h2>${status}</span></button>
     ${modelPicker(agent)}${effortPicker(agent)}<button class="ghost" id="pin" type="button">${state.pinned.has(agent.name) ? 'Unpin' : 'Pin'}</button>`
@@ -1364,6 +1364,7 @@ const setTheme = theme => {
   keep.set('deck.theme', theme)
   document.documentElement.dataset.theme = theme
   $('theme').innerHTML = ICON[theme]
+  $('theme').title = theme === 'dark' ? 'Switch to light' : 'Switch to dark'
 }
 
 // Every face on the page looks toward the pointer.
@@ -1547,7 +1548,14 @@ const wire = () => {
       }
     }
   })
-  $('flows-btn').addEventListener('click', () => flows?.toggle())
+  $('flows-btn').addEventListener('click', () => {
+    if ($('flows-btn').getAttribute('aria-pressed') !== 'true') flows?.toggle()
+  })
+  $('view-chats').addEventListener('click', () => {
+    if ($('flows-btn').getAttribute('aria-pressed') === 'true') flows?.toggle()
+  })
+  // The Chats tab is pressed whenever Flows is not.
+  new MutationObserver(() => $('view-chats').setAttribute('aria-pressed', String($('flows-btn').getAttribute('aria-pressed') !== 'true'))).observe($('flows-btn'), { attributes: true, attributeFilter: ['aria-pressed'] })
   // An agent in another agent app: where it starts, and its model, saved in its file.
   document.addEventListener('submit', async event => {
     const form = event.target.closest?.('form[data-app-for]')

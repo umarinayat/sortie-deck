@@ -140,7 +140,7 @@ export const initExtras = ctx => {
       .map(one => `<option value="${esc(one.id)}"${link.choice === one.id ? ' selected' : ''}>${esc(shortPath(one.cwd))} · since ${esc(timeOf(one.since))}${one.id === link.runner ? ' (now)' : ''}</option>`)
       .join('')
 
-    box.innerHTML = `<label title="Missions from this deck start in one Claude session. Every linked session still shows its own agents here.">Missions run in <select id="runner-pick"><option value=""${link.choice ? '' : ' selected'}>the oldest session (auto)</option>${options}</select></label>`
+    box.innerHTML = `<label title="Missions from this deck start in one Claude session. Every linked session still shows its own agents here.">Run missions in <select id="runner-pick"><option value=""${link.choice ? '' : ' selected'}>the oldest Claude session (auto)</option>${options}</select></label>`
   }
 
   $('runner').addEventListener('change', async event => {

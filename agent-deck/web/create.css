@@ -41,24 +41,108 @@
 
 /* "New agent": the button under the filters, and its form in the sheet. */
 .newagent {
-  margin: 0 14px 8px;
-  padding: 8px 12px;
-  border: 1.5px dashed var(--line);
+  margin: 2px 16px 10px;
+  padding: 9px 12px;
+  border: 0;
   border-radius: 14px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -8px var(--brand);
+  transition: transform 0.2s, filter 0.2s;
+}
+
+.newagent:hover,
+.newagent:focus-visible {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  outline: 2px solid color-mix(in srgb, var(--brand) 40%, transparent);
+  outline-offset: 2px;
+}
+
+/* The two main views as tabs under the logo: chat with agents, or build and run flows. */
+.views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0 16px 12px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
   background: transparent;
   color: var(--muted);
   font: inherit;
   font-size: 13px;
   font-weight: 800;
-  text-align: left;
   cursor: pointer;
 }
 
-.newagent:hover,
-.newagent:focus-visible {
-  border-color: var(--brand);
+.view:hover,
+.view:focus-visible {
   color: var(--ink);
   outline: none;
+}
+
+.view[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--brand);
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.35);
+}
+
+.view.badge[data-count]:not([data-count=''])::after {
+  top: -4px;
+  right: 6px;
+}
+
+/* An icon button that also says what it does. */
+.iconbtn.labelbtn {
+  display: inline-flex;
+  gap: 6px;
+  width: auto;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* The rail's tools: Schedules and the two switches on one row, the report search under them. */
+.rail-tools {
+  flex-wrap: wrap;
+}
+
+.rail-tools .rail-search {
+  order: 2;
+  flex-basis: 100%;
+}
+
+.rail-tools #sched-btn {
+  margin-right: auto;
+}
+
+.iconbtn.labelbtn:hover,
+.iconbtn.labelbtn:focus-visible {
+  transform: translateY(-1px);
+}
+
+h3 .sub-h {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .nc {

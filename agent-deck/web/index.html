@@ -23,17 +23,22 @@
       <aside class="side">
         <div class="brand">
           <span id="logo" class="logo"></span><b>Sortie</b>
-          <button id="flows-btn" class="iconbtn badge" type="button" title="Flows: connect agents so each one's report goes to the next" aria-label="Flows" aria-pressed="false">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="7" height="6" rx="2" /><rect x="15" y="15" width="7" height="6" rx="2" /><path d="M9 6h4a3 3 0 0 1 3 3v6" /><path d="M13.5 12.5L16 15l2.5-2.5" /></svg>
-          </button>
           <button id="jump" class="iconbtn" type="button" title="Jump to any agent (Ctrl+K)" aria-label="Jump to any agent">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h8l-1 8 10-12h-8z" /></svg>
           </button>
           <button id="jokes" class="iconbtn" type="button" aria-label="Jokes on or off" aria-pressed="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z" /><path d="M9 11h.01M15 11h.01M9.5 14.5a3.5 3.5 0 0 0 5 0" /></svg>
           </button>
-          <button id="theme" class="iconbtn" type="button" aria-label="Switch light and dark"></button>
+          <button id="theme" class="iconbtn" type="button" aria-label="Switch light and dark" title="Switch light and dark"></button>
         </div>
+        <nav class="views" aria-label="Views">
+          <button id="view-chats" class="view" type="button" aria-pressed="true" title="Chat with one agent at a time">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z" /></svg>Chats
+          </button>
+          <button id="flows-btn" class="view badge" type="button" title="Flows: connect agents so each one's report goes to the next" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="7" height="6" rx="2" /><rect x="15" y="15" width="7" height="6" rx="2" /><path d="M9 6h4a3 3 0 0 1 3 3v6" /><path d="M13.5 12.5L16 15l2.5-2.5" /></svg>Flows
+          </button>
+        </nav>
         <label class="search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input id="q" placeholder="Search agents" autocomplete="off" /><kbd>/</kbd>
@@ -67,7 +72,7 @@
               </button>
             </div>
           </div>
-          <p class="hint"><b>Enter</b> sends · <b>Shift+Enter</b> new line · <b>@</b> adds more agents · <b>📎</b> or drop or paste files · <b>Ctrl+K</b> jumps to any agent · <b>↑ ↓</b> switches chats</p>
+          <p class="hint" title="Also: paste a screenshot to attach it · ↑ ↓ switch chats when the box is empty"><b>Enter</b> sends · <b>Shift+Enter</b> new line · <b>@name</b> sends to more agents · drop files to attach · <b>Ctrl+K</b> finds an agent</p>
         </footer>
       </main>
 
@@ -144,8 +149,8 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
             <input id="rail-q" placeholder="Search reports" autocomplete="off" aria-label="Search every report" />
           </label>
-          <button id="sched-btn" class="iconbtn" type="button" title="Schedules: agents and flows that start by themselves" aria-label="Schedules">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5" /><path d="M5 3L2 6M19 3l3 3" /></svg>
+          <button id="sched-btn" class="iconbtn labelbtn" type="button" title="Schedules: agents and flows that start by themselves">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5" /><path d="M5 3L2 6M19 3l3 3" /></svg><span>Schedules</span>
           </button>
           <button id="sound-btn" class="iconbtn" type="button" aria-label="Sounds" aria-pressed="false"></button>
           <button id="notify" class="iconbtn" type="button" aria-label="Desktop notifications" aria-pressed="false">
@@ -162,7 +167,7 @@
             <div id="held"></div>
           </div>
           <div id="break-wrap" hidden>
-            <h3 class="gap">Break room</h3>
+            <h3 class="gap" title="Agents with nothing to do. Click one to open its chat.">Break room <small class="sub-h">free · click to chat</small></h3>
             <div id="beanbags" class="beanbags"></div>
           </div>
           <h3 class="gap">Finished</h3>
