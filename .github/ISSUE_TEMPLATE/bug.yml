@@ -1,0 +1,59 @@
+name: Something broke
+description: Sortie didn't start, an agent didn't run, or something on the page is wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Sortie. The more of this you fill in, the faster it gets fixed.
+        **Before you paste a log, remove any API keys, tokens or private paths.**
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+      placeholder: |
+        1. Start the server with npm start
+        2. Open http://localhost:7331
+        3. Send a mission to ...
+  - type: dropdown
+    id: runner
+    attributes:
+      label: Where the agent runs
+      multiple: true
+      options:
+        - Claude Code (the Claude app panel)
+        - Codex CLI
+        - A model on my PC (Ollama, LM Studio, ...)
+        - An API (DeepSeek, OpenRouter, OpenAI, ...)
+        - Not about one agent (setup, the page, flows, schedules)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node version
+      description: The output of `node --version`.
+      placeholder: v22.x
+  - type: textarea
+    id: log
+    attributes:
+      label: Server output or browser console
+      description: The terminal running `npm start`, or `~/.claude/agent-deck/server.log` if you start it with start-hidden.vbs. Keys and tokens removed.
+      render: shell
