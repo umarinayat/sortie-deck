@@ -20,17 +20,25 @@ Then open <http://localhost:7331>.
 
 To use another port: set `DECK_PORT` before starting (for example `DECK_PORT=7400`).
 
+### Stop, restart, check
+
+From this folder, on any OS:
+
+| Command | What it does |
+|---|---|
+| `npm start` | Runs the server in this terminal, with its output here. Ctrl+C stops it. |
+| `npm run restart` | Stops the running server, wherever it was started, and starts it again in the background. Starts it if it wasn't running. Use it after you change the server's code. |
+| `npm run stop` | Stops it. |
+| `npm run status` | Says whether it is running. |
+
+They stop the server through its own page, so the history is saved first. If an agent is answering on the server itself (in the Codex CLI, on a local model or an API), they don't stop it and say which; add `-- --force` (`npm run restart -- --force`) to cut that mission off. Claude missions run in the app and carry on through a restart. In the background, the server writes to `~/.claude/agent-deck/server.log`.
+
 ### Starting it at login (Windows)
 
 A shortcut to `start-hidden.vbs` in your Windows Startup folder starts the server at login with no window (see step 6 of `SETUP.md`). Its output goes to `%USERPROFILE%\.claude\agent-deck\server.log`, so if the page doesn't open, look there first.
 
-- **Stop it** (for example to restart after a change), in PowerShell:
-
-  ```
-  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*agent-deck*server.js*' | ForEach-Object { Stop-Process -Id $_.ProcessId }
-  ```
-
-- **Start it again:** double-click `start-hidden.vbs`, or run `npm start` here to see its output in a terminal.
+- **Stop or restart it:** `npm run stop` or `npm run restart` in this folder (see above).
+- **Start it again:** `npm run restart`, double-click `start-hidden.vbs`, or run `npm start` here to see its output in a terminal.
 - **Turn off the automatic start:** Task Manager, then Startup apps, then disable "Sortie". Or delete the shortcut from `shell:startup`.
 
 ## How the browser page reaches your agents

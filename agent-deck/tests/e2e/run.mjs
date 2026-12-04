@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const SUITES = ['stop', 'flows', 'models', 'more', 'learn', 'files', 'apps', 'create']
+const SUITES = ['stop', 'flows', 'models', 'more', 'learn', 'files', 'apps', 'create', 'control']
 const picked = process.argv.slice(2).filter(name => SUITES.includes(name))
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-e2e-'))
 const home = path.join(root, 'home')

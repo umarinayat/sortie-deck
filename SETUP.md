@@ -87,6 +87,6 @@ You can edit any agent in the deck too: click an agent's face at the top, then *
 
 ## On macOS or Linux
 
-The deck is built and tested on Windows 11. The server, the page and the panel are plain Node and web code and should work elsewhere, but that isn't tested yet. Use `~/.claude` where these steps say `%USERPROFILE%\.claude`, `cp` for `Copy-Item`, forward slashes in the settings path, and skip `start-hidden.vbs` (start the server with `npm start`, or a launchd or systemd entry). Reports of what works are welcome.
+The deck is built and tested on Windows 11. The server, the page and the panel are plain Node and web code and should work elsewhere, but that isn't tested yet. Use `~/.claude` where these steps say `%USERPROFILE%\.claude`, `cp` for `Copy-Item`, forward slashes in the settings path, and skip `start-hidden.vbs` (start the server in the background with `npm run restart`, or with a launchd or systemd entry). Reports of what works are welcome.
 
 The README in `agent-deck/` explains every feature: flows, schedules, models, the Teach box, attachments and the rest.
