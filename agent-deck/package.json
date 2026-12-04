@@ -6,6 +6,9 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
+    "restart": "node server/control.mjs restart",
+    "stop": "node server/control.mjs stop",
+    "status": "node server/control.mjs status",
     "test:e2e": "node tests/e2e/run.mjs"
   },
   "engines": {

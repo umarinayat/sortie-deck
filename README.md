@@ -62,7 +62,7 @@ Copy-Item .\agents\*.md "$env:USERPROFILE\.claude\agents\"
 cd agent-deck; npm start
 ```
 
-Then open <http://localhost:7331>. **With Claude Code:** add the `agent-deck` folder to `CLAUDE_CODE_PLUGIN_DIRS` in your Claude settings, open a new Claude session and type `/deck`, so Claude agents can run. **Without it:** switch an agent to the Codex CLI in its **Runs on** menu, or make one on a local model or an API with **+ New agent**. [SETUP.md](SETUP.md) has every step, and [agent-deck/README.md](agent-deck/README.md) explains every feature.
+Then open <http://localhost:7331>. **With Claude Code:** add the `agent-deck` folder to `CLAUDE_CODE_PLUGIN_DIRS` in your Claude settings, open a new Claude session and type `/deck`, so Claude agents can run. **Without it:** switch an agent to the Codex CLI in its **Runs on** menu, or make one on a local model or an API with **+ New agent**. After you change the server's code, `npm run restart` restarts it in the background (`npm run stop` and `npm run status` too). [SETUP.md](SETUP.md) has every step, and [agent-deck/README.md](agent-deck/README.md) explains every feature.
 
 Sortie began life as "Agent Deck", and a few internal names keep that: the app's `agent-deck/` folder, its data folder `~/.claude/agent-deck`, the `/deck` command and the `DECK_` settings.
 

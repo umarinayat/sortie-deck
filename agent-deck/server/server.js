@@ -3284,6 +3284,18 @@ const server = http.createServer(async (req, res) => {
       const answer = FLOW_ROUTES[route](await readJson(req))
 
       send(res, answer.status, answer.body)
+    } else if (req.method === 'POST' && route === '/api/shutdown') {
+      // `npm run stop` and `npm run restart` stop the server this way, so history is saved first.
+      // Missions this server runs itself (Codex, a local model, an API) would be cut off, so it
+      // asks for force: true while any is running. Claude missions run in the app and carry on.
+      const busy = missions.filter(one => one.controller !== undefined)
+
+      if (busy.length > 0 && (await readJson(req))?.force !== true) {
+        send(res, 409, { error: 'Missions are running on this server.', running: busy.map(one => one.agent) })
+      } else {
+        send(res, 202, { stopping: true, pid: process.pid })
+        setTimeout(shutDown, 100)
+      }
     } else if (req.method === 'POST' && route === '/bridge/sync') {
       send(res, 200, sync(await readJson(req)))
     } else {
@@ -3306,11 +3318,19 @@ setInterval(sweepUploads, 6 * 3600000).unref()
 // Kept every five seconds when something changed, and on a normal exit.
 setInterval(keepHistory, 5000).unref()
 
+// Stop: cut off the missions this server runs itself (so no Codex process is left behind), save
+// the history, and exit. The next start marks those missions as ended by the restart.
+const shutDown = () => {
+  for (const one of missions) {
+    one.controller?.abort()
+  }
+  keepHistory()
+  server.close()
+  process.exit(0)
+}
+
 for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => {
-    keepHistory()
-    process.exit(0)
-  })
+  process.on(signal, shutDown)
 }
 
 server.listen(PORT, HOST, () => {
