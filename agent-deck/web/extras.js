@@ -285,7 +285,13 @@ export const initExtras = ctx => {
     from: '09:00',
     until: '10:00',
     enabled: true,
+    every: 0,
   })
+
+  // How often a schedule starts inside its window: once, or again every so many minutes.
+  const REPEATS = [0, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720]
+  const repeatText = every =>
+    !every ? 'Once a day' : every < 60 ? `Every ${every} minutes` : every % 60 === 0 ? `Every ${every / 60 === 1 ? 'hour' : `${every / 60} hours`}` : `Every ${every / 60} hours`
 
   const drawScheduleList = () => {
     const list = $('sched-list')
@@ -304,7 +310,7 @@ export const initExtras = ctx => {
 
               return `<div class="sched${one.enabled ? '' : ' off'}">
                 ${one.kind === 'agent' ? avatar(agentOf(one.target)) : '<span class="sched-flow" aria-hidden="true">⇢</span>'}
-                <div class="grow"><b>${esc(name)}</b><small>${esc(daysText(one.days))} · ${esc(one.from)}–${esc(one.until)}${one.enabled ? '' : ' · paused'}</small>
+                <div class="grow"><b>${esc(name)}</b><small>${esc(daysText(one.days))} · ${esc(one.from)}–${esc(one.until)}${one.every ? ` · ${esc(repeatText(one.every).toLowerCase())}` : ''}${one.enabled ? '' : ' · paused'}</small>
                 <span class="sched-text">${esc(one.text.split('\n')[0].slice(0, 120))}</span>
                 ${one.lastResult ? `<span class="sched-last">${esc(one.lastRun ? `${one.lastRun}: ` : '')}${esc(one.lastResult)}</span>` : ''}</div>
                 <div class="sched-tools"><button class="ghost" type="button" data-sched-edit="${esc(one.id)}">Edit</button><button class="ghost" type="button" data-sched-run="${esc(one.id)}">Run now</button><button class="ghost danger${isArmed(one.id) ? ' armed' : ''}" type="button" data-sched-delete="${esc(one.id)}">${isArmed(one.id) ? 'Sure? Delete' : 'Delete'}</button></div></div>`
@@ -342,8 +348,9 @@ export const initExtras = ctx => {
       <textarea id="sf-text" rows="3">${esc(one.text)}</textarea>
       <div class="sf-row days" role="group" aria-label="Days">${DAYS.map(([day, name]) => `<button type="button" class="day-pick" data-sf-day="${day}" aria-pressed="${one.days.includes(day)}">${name}</button>`).join('')}</div>
       <div class="sf-row"><label>Start between <input type="time" id="sf-from" value="${esc(one.from)}"></label><label>and <input type="time" id="sf-until" value="${esc(one.until)}"></label>
+      <label>Repeat <select id="sf-every" aria-label="How often">${REPEATS.map(every => `<option value="${every}"${every === (one.every ?? 0) ? ' selected' : ''}>${repeatText(every)}</option>`).join('')}</select></label>
       <label class="sf-on"><input type="checkbox" id="sf-on"${one.enabled ? ' checked' : ''}> On</label></div>
-      <p class="sub">It starts once a day, as soon as the deck sees the window open. If the deck is off for the whole window, that day is missed and says so. Claude agents also need the Claude app open.</p>
+      <p class="sub">${one.every ? `It starts as soon as the deck sees the window open, then again every ${esc(repeatText(one.every).slice(6).toLowerCase())} until the window closes. While the last run is still going, the next one is skipped.` : 'It starts once a day, as soon as the deck sees the window open.'} If the deck is off for the whole window, that day is missed and says so. Claude agents also need the Claude app open.</p>
       <div class="sf-row end"><button class="ghost" type="button" id="sf-cancel">Cancel</button><button class="ghost go" type="button" id="sf-save">Save</button></div>`
   }
 
@@ -357,6 +364,7 @@ export const initExtras = ctx => {
       text: $('sf-text').value,
       from: $('sf-from').value || ex.editing.from,
       until: $('sf-until').value || ex.editing.until,
+      every: Number($('sf-every')?.value ?? ex.editing.every ?? 0),
       enabled: $('sf-on').checked,
     })
   }
@@ -437,7 +445,7 @@ export const initExtras = ctx => {
 
       try {
         await api('/api/schedules/save', { schedule: ex.editing })
-        toast({ agent: agentOf(ex.editing.kind === 'agent' ? ex.editing.target : ''), title: 'Schedule saved', text: `${daysText(ex.editing.days)}, starting between ${ex.editing.from} and ${ex.editing.until}.` })
+        toast({ agent: agentOf(ex.editing.kind === 'agent' ? ex.editing.target : ''), title: 'Schedule saved', text: `${daysText(ex.editing.days)}, ${ex.editing.every ? `${repeatText(ex.editing.every).toLowerCase()} ` : 'starting '}between ${ex.editing.from} and ${ex.editing.until}.` })
         ex.editing = null
         await refresh()
         drawScheduleForm()
@@ -475,7 +483,7 @@ export const initExtras = ctx => {
   })
 
   $('sheet').addEventListener('change', event => {
-    if (event.target.id === 'sf-target') {
+    if (event.target.id === 'sf-target' || event.target.id === 'sf-every') {
       readForm()
       drawScheduleForm()
     }
