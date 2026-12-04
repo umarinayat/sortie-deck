@@ -2,7 +2,7 @@
   "name": "agent-deck",
   "version": "0.3.0",
   "private": true,
-  "description": "A playful command deck for your Claude agents: a panel in the Claude app and the same deck in the browser.",
+  "description": "A command deck for your AI agents (Claude Code, Codex CLI, local models, any OpenAI-style API): chats, flows and schedules in the browser, and a panel in the Claude app.",
   "type": "module",
   "scripts": {
     "start": "node server/server.js",

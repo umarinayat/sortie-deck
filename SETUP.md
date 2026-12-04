@@ -15,10 +15,12 @@ The files in `agents/` and `deck-data/` are the source copies. After you change 
 ## What you need
 
 - **Node.js 20 or newer.** Check with `node --version`.
-- **The Claude desktop app** with Claude Code. The deck's missions run in a Claude session there.
+- **At least one place for agents to run:**
+  - **the Claude desktop app** with Claude Code, for Claude agents (their missions run in a Claude session there);
+  - **the Codex app or the Codex CLI, signed in,** to run any agent on OpenAI's models with its own tools: pick "Codex CLI" in the agent's **Runs on** menu. Sortie finds it by itself;
+  - **a local model app** (Ollama, LM Studio, Jan, GPT4All, llama.cpp, KoboldCpp or vLLM), or **an API key** (DeepSeek, OpenRouter, OpenAI or any OpenAI-style API), for agents that write answers only.
 - **The GitHub CLI (`gh`), signed in,** for the agents that read and write issues and pull requests on GitHub.
 - **Google Chrome with Claude in Chrome** (optional), for trackers, code hosts and chats that have no CLI or connector.
-- **The Codex app or the Codex CLI, signed in** (optional), to run any of your agents on OpenAI's models with their own tools: pick "Codex CLI" in the agent's **Runs on** menu. Sortie finds it by itself.
 
 ## Steps
 
@@ -41,7 +43,7 @@ The files in `agents/` and `deck-data/` are the source copies. After you change 
 
    For an agent on another model that needs a key, copy `keys.env.example` to `keys.env` in the same folder and put the key there.
 
-4. **Load the panel in every Claude session.** In `%USERPROFILE%\.claude\settings.json`, add the deck folder to `env`:
+4. **If you use Claude Code: load the panel in every Claude session.** Skip this step if your agents run only in the Codex CLI, on a local model or on an API. In `%USERPROFILE%\.claude\settings.json`, add the deck folder to `env`:
 
    ```json
    {
@@ -59,7 +61,7 @@ The files in `agents/` and `deck-data/` are the source copies. After you change 
    npm start
    ```
 
-   Open `http://localhost:7331`. When a Claude session with the panel is open, the page shows "Linked to Claude".
+   Open `http://localhost:7331`. When a Claude session with the panel is open, the page shows "Linked to Claude". Without Claude, it shows "Not linked": Codex, local and API agents still run.
 
 6. **Optional: start it at login, with no window.** Double-click `agent-deck\start-hidden.vbs` to try it. To run it at login, put a shortcut to it in your Startup folder (Win+R, then `shell:startup`). It uses `node` from your PATH. If Node isn't on the PATH, open the file and set `node` to the full path of `node.exe`. Its output goes to `%USERPROFILE%\.claude\agent-deck\server.log`.
 
