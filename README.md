@@ -1,5 +1,7 @@
 # Sortie
 
+[![Tests](https://github.com/umarinayat/sortie-deck/actions/workflows/test.yml/badge.svg)](https://github.com/umarinayat/sortie-deck/actions/workflows/test.yml)
+
 A command deck for your Claude Code agents. Chat with each agent, chain them into flows, run them on a schedule, and put some on other models, all from one page in your browser and from a panel inside the Claude desktop app.
 
 ![Sortie's Flows view: PM hands to dev after an "Ask me" gate, dev hands to QA and a PR reviewer, and a QA FAIL goes back to dev up to twice; more flows sit in tabs above](docs/flows.png)
@@ -39,7 +41,7 @@ They learn each project the first time (from `CLAUDE.md`, the README and the CI 
 
 - The **Claude desktop app** with Claude Code. Missions run in a Claude session there.
 - **Node.js 20+.** The server has no dependencies, so there's nothing to install.
-- Built and tested on **Windows 11**. It is plain Node and web code and should work on macOS and Linux, but that isn't tested yet.
+- Built and used daily on **Windows 11**. The end-to-end tests also pass on macOS and Linux in CI, but day-to-day use with the Claude app there isn't tested yet.
 - Optional: the GitHub CLI (`gh`) for the software agents, Chrome with Claude in Chrome for sites without a CLI, the Codex app or CLI to run agents on OpenAI's models, Ollama for local models.
 
 ## Quick start
