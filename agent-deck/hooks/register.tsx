@@ -325,7 +325,13 @@ const link = async ($: EngineInterface): Promise<void> => {
   const orders = ordersIn(answer.text)
 
   for (const order of orders) {
-    const agent = roster.find(one => one.name === order.agent)
+    let agent = roster.find(one => one.name === order.agent)
+
+    // An agent file added after this session started: read the folders again before refusing.
+    if (agent === undefined) {
+      await rescan($).catch(() => undefined)
+      agent = roster.find(one => one.name === order.agent)
+    }
 
     if (agent === undefined) {
       acks.push({ mission: order.id, deny: 'This session has no agent of that name.' })

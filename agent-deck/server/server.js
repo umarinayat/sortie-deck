@@ -70,6 +70,10 @@ const BACKUPS_DIR = path.join(DATA, 'backups')
 // The page polls every 1.5 s: it gets the start of each report, and the whole one when it opens it.
 const REPORT_HEAD = 1500
 const MAX_SCHEDULES = 40
+// A schedule can repeat inside its window: every 15 minutes at the least, 12 hours at the most.
+const REPEAT_MINUTES = [0, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720]
+// Tests shrink a minute so repeats can be seen firing.
+const MINUTE_MS = Number(process.env.DECK_MINUTE_MS) > 0 ? Number(process.env.DECK_MINUTE_MS) : 60000
 const MAX_AGENT_FILE = 100 * 1024
 // The notes a Claude agent keeps between runs (`memory: user` in its file): one folder per agent.
 // A test server (DECK_HOME set) never touches the real folders.
@@ -2688,6 +2692,8 @@ const cleanSchedule = raw => {
     from,
     until: until < from ? from : until,
     enabled: raw?.enabled !== false,
+    every: REPEAT_MINUTES.includes(Number(raw?.every)) ? Number(raw.every) : 0,
+    lastAt: Number.isFinite(Number(raw?.lastAt)) && Number(raw?.lastAt) > 0 ? Number(raw.lastAt) : 0,
     lastRun: text(raw?.lastRun, 10),
     lastResult: text(raw?.lastResult, 300),
   }
@@ -2749,8 +2755,16 @@ const fireSchedule = (one, word) => {
   one.lastResult = `${word} at ${at}`
 }
 
+// A repeating schedule never stacks runs: while its last mission or flow run is still going, the
+// next turn is skipped.
+const isScheduleBusy = one =>
+  one.kind === 'flow'
+    ? runs.some(run => run.schedule === one.id && run.status === 'running')
+    : missions.some(mission => mission.schedule === one.id && ACTIVE.has(mission.status))
+
 // Every 20 seconds: start what is due today inside its window. A window the deck was off for is
-// missed, and says so, rather than starting late.
+// missed, and says so, rather than starting late. A schedule with `every` starts again each time
+// that many minutes have passed, until its window closes.
 setInterval(() => {
   const now = new Date()
   const today = dayOf(now)
@@ -2758,15 +2772,29 @@ setInterval(() => {
   let isChanged = false
 
   for (const one of schedules) {
-    if (!one.enabled || !one.days.includes(now.getDay()) || one.lastRun === today) {
+    if (!one.enabled || !one.days.includes(now.getDay())) {
+      continue
+    }
+    const isRepeat = one.every > 0
+
+    if (!isRepeat && one.lastRun === today) {
       continue
     }
 
     if (at >= one.from && at <= one.until) {
-      one.lastRun = today
-      fireSchedule(one, 'Started')
+      if (isRepeat && one.lastRun === today && now.getTime() - one.lastAt < one.every * MINUTE_MS) {
+        continue
+      }
+      one.lastAt = now.getTime()
+
+      if (isRepeat && isScheduleBusy(one)) {
+        one.lastResult = `Skipped at ${at}: the last run is still going.`
+      } else {
+        one.lastRun = today
+        fireSchedule(one, 'Started')
+      }
       isChanged = true
-    } else if (at > one.until && !one.lastResult.startsWith(`Missed ${today}`)) {
+    } else if (at > one.until && one.lastRun !== today && !one.lastResult.startsWith(`Missed ${today}`)) {
       one.lastResult = `Missed ${today}: the deck was not running between ${one.from} and ${one.until}.`
       isChanged = true
     }
@@ -2802,7 +2830,7 @@ const saveSchedule = body => {
     schedules.push(one)
   } else {
     // A change to the window today does not start it twice.
-    schedules[at] = { ...one, lastRun: schedules[at].lastRun, lastResult: schedules[at].lastResult }
+    schedules[at] = { ...one, lastRun: schedules[at].lastRun, lastAt: schedules[at].lastAt, lastResult: schedules[at].lastResult }
   }
   keepSchedules()
 

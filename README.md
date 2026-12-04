@@ -2,7 +2,7 @@
 
 A command deck for your Claude Code agents. Chat with each agent, chain them into flows, run them on a schedule, and put some on other models, all from one page in your browser and from a panel inside the Claude desktop app.
 
-![Sortie: three flows as tabs, a video producer handing its upload pack to a social media agent after an "Ask me" gate](docs/flows.png)
+![Sortie's Flows view: PM hands to dev after an "Ask me" gate, dev hands to QA and a PR reviewer, and a QA FAIL goes back to dev up to twice; more flows sit in tabs above](docs/flows.png)
 
 It runs on your own machine with your own Claude Code. The deck never sees an API key or a subscription token: its missions run as subagents in a Claude session you already have open.
 
@@ -10,7 +10,7 @@ It runs on your own machine with your own Claude Code. The deck never sees an AP
 
 - **Every agent is a chat.** Give it a mission like a message, watch it work, read its report. Each report shows what it cost.
 - **Flows.** Connect agents with arrows so each hands its work to the next: PM drafts the ticket, the developer builds it, QA tests it. Add an **"Ask me first"** gate on any arrow, or send a failed QA result back to the developer for a set number of rounds. Keep as many flows as you like, each as a tab you can rename and reorder.
-- **Schedules.** Start an agent or a flow by itself on the days and hours you pick, such as a stand-up draft every weekday morning.
+- **Schedules.** Start an agent or a flow by itself on the days and hours you pick, once or every few minutes, such as a stand-up draft every weekday morning or a check every 30 minutes.
 - **Not only Claude.** Pick each agent's Claude model and how hard it thinks, or run it in the **Codex CLI** on your PC: the same agent, with real tools (files, commands, code edits) on OpenAI's models, read only or allowed to edit one folder, with no Claude app needed. Agents can also answer through other models' APIs (Ollama, DeepSeek, OpenRouter, or any OpenAI-style API), with a badge naming the provider.
 - **Make agents from the page.** **+ New agent** writes the agent file for you: on Claude, in the Codex CLI, on an API, or on **a model on this PC**. Sortie scans your computer for local model apps (Ollama, LM Studio, Jan, GPT4All, llama.cpp, KoboldCpp, vLLM) and lists the models each one serves.
 - **Teach your agents.** Rate a report or write a lesson; the deck keeps a short list of lessons the agent reads before every mission.

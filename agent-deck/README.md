@@ -124,9 +124,10 @@ The clock button at the top of the right column opens **Schedules**, as does **S
 **What a schedule is:** an agent, or a flow, with:
 - the mission it gets each time;
 - the days;
-- a time window, such as weekdays between 11:00 and 12:30.
+- a time window, such as weekdays between 11:00 and 12:30;
+- how often: once a day, or again every 15 minutes to 12 hours inside the window.
 
-**When it starts:** once a day, as soon as the deck sees the window open. If the deck is off for the whole window, that day is missed and the schedule says so. Claude agents also need the Claude app open.
+**When it starts:** as soon as the deck sees the window open, then at each repeat until the window closes. While the last run is still going, the next turn is skipped, so runs never pile up. If the deck is off for the whole window, that day is missed and the schedule says so. Claude agents also need the Claude app open.
 
 **From the list:** **Run now** starts one at once, **Edit** changes it, and **Delete** asks once more before it goes. Schedules are saved in `~/.claude/agent-deck/schedules.json`.
 

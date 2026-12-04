@@ -168,6 +168,52 @@ test('a mission queued in the browser starts its agent, and the start is confirm
   ])
 })
 
+test('an agent file added after the session started is found when its mission arrives', async ($, on) => {
+  const clock = world(on, JSON.stringify({ url: 'http://127.0.0.1:7331', token: 'a'.repeat(64) }))
+  let added = false
+
+  // Only senior-qa at the start; upwork.md appears once the first sync has gone out.
+  on('fs.list', () => ({
+    value: [
+      { name: 'senior-qa.md', kind: 'file', size: 120, mtimeMs: 1, isLink: false },
+      ...(added ? [{ name: 'upwork.md', kind: 'file', size: 120, mtimeMs: 2, isLink: false }] : []),
+    ],
+  }))
+  on('fs.read', (_, e) => {
+    const path = String((e as unknown as { path: string }).path)
+
+    if (path.endsWith('bridge.json')) {
+      return { value: JSON.stringify({ url: 'http://127.0.0.1:7331', token: 'a'.repeat(64) }) }
+    }
+
+    return { value: path.endsWith('upwork.md') ? AGENT_FILE.replace('senior-qa', 'upwork') : AGENT_FILE }
+  })
+  const sent: unknown[][] = []
+
+  on('http.fetch', (_, e) => {
+    const call = e as unknown as { init?: { body?: string } }
+
+    sent.push((JSON.parse(call.init?.body ?? '{}') as { launched: unknown[] }).launched)
+    added = true
+    const missions = sent.length === 1 ? [{ id: 'm1', agent: 'upwork', text: 'Hunt' }] : []
+
+    return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify({ missions }) } }
+  })
+  const started: (string | undefined)[] = []
+
+  on('agent.spawn', (_, e) => {
+    started.push((e as unknown as { subagent_type?: string }).subagent_type)
+
+    return { model: 'test-model', agentId: 'a9' }
+  })
+  await $.session.start({ cwd: 'C:/proj', surface: 'desktop', isInteractive: true })
+  await clock.advance(2000)
+  await clock.advance(2000)
+
+  expect(started).toEqual(['upwork'])
+  expect(sent[1]).toEqual([{ mission: 'm1', agentId: '' }])
+})
+
 test("a flow step starts with its full brief, and the app lists it by the step's short title", async ($, on) => {
   const clock = world(on, JSON.stringify({ url: 'http://127.0.0.1:7331', token: 'a'.repeat(64) }))
   const brief = `Test the change.\n\n---\nYou are step 3 of 3 in the flow "PM → Dev → QA".\n\nReport from dev (step 2):\n<<<\n${'x'.repeat(5000)}\n>>>`

@@ -104,6 +104,32 @@ check(after.lastRun !== '' && /^Started at/.test(after.lastResult), 'it records 
 check((await call('POST', '/api/schedules/run', { id: after.id })).status === 200, '"Run now" starts it again')
 check((await call('POST', '/api/schedules/delete', { id: after.id })).status === 200 && (await state()).schedules.length === 0, 'it can be deleted')
 
+// E2. A repeating schedule starts again inside its window (a test minute is one second), and never
+// stacks: while its last mission is still going, the next turn is skipped.
+const odd = await call('POST', '/api/schedules/save', { schedule: { kind: 'agent', target: 'pm', text: 'x', days: [now.getDay()], every: 7 } })
+
+check(odd.status === 200 && odd.body.schedule.every === 0, 'an unknown repeat falls back to once a day')
+await call('POST', '/api/schedules/delete', { id: odd.body.schedule.id })
+const repeat = await call('POST', '/api/schedules/save', {
+  schedule: { kind: 'agent', target: 'pm', text: 'Repeating hunt', days: [0, 1, 2, 3, 4, 5, 6], from: '00:00', until: '23:59', every: 15 },
+})
+
+check(repeat.status === 200 && repeat.body.schedule.every === 15, 'a repeating schedule is saved with its interval')
+await waitFor(async () => (await state()).feed.find(one => one.text.startsWith('Scheduled: Repeating hunt')), 'the repeating schedule to fire', 40)
+const again = await waitFor(
+  async () => {
+    const one = (await state()).schedules.find(item => item.id === repeat.body.schedule.id)
+    const starts = (await state()).feed.filter(item => item.text.startsWith('Scheduled: Repeating hunt')).length
+
+    return starts >= 2 || /^Skipped at/.test(one?.lastResult ?? '') ? { starts, result: one.lastResult } : undefined
+  },
+  'the repeating schedule to come round again',
+  60,
+)
+
+check(again.starts >= 2 || /^Skipped at/.test(again.result), 'it starts again after its interval, or skips while the last run is going', `${again.starts} starts, ${again.result}`)
+check((await call('POST', '/api/schedules/delete', { id: repeat.body.schedule.id })).status === 200, 'the repeating schedule can be deleted')
+
 // F. Re-run from a step keeps the steps before it.
 await call('POST', '/api/flows/save', {
   flow: { id: 'frerun', name: 'Rerun', nodes: [{ id: 'a', agent: 'pm', x: 0 }, { id: 'b', agent: 'docs-writer', x: 300 }], edges: [{ from: 'a', to: 'b' }] },
