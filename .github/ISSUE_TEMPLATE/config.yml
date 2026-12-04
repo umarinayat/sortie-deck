@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or help setting it up
+    url: https://github.com/umarinayat/sortie-deck/discussions/categories/q-a
+    about: Ask in Discussions, where answers help the next person too.
+  - name: Show your setup
+    url: https://github.com/umarinayat/sortie-deck/discussions/categories/show-and-tell
+    about: Your agents, flows and schedules. What works for you?
