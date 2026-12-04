@@ -1,18 +1,18 @@
 # Sortie
 
-A chat app for your Claude agents. Every agent is a conversation with a little character of its own, drawn from its name. Give it a mission like you would send a message, watch it work, and read its report when it is done.
+A chat app for your AI agents: on Claude Code, in the Codex CLI, on a model on your PC, or through an API. Every agent is a conversation with a little character of its own, drawn from its name. Give it a mission like you would send a message, watch it work, and read its report when it is done.
 
 It has two faces that share one set of code:
 
 - **In your browser:** the full chat app at `http://localhost:7331`.
-- **In the Claude app:** a smaller panel beside the chat (type `/deck`).
+- **In the Claude app,** if you use Claude Code: a smaller panel beside the chat (type `/deck`).
 
 ## Run it in the browser
 
 You need Node 20 or newer. There is nothing to install.
 
 ```
-cd C:\projects\agent-deck
+cd C:\projects\sortie-deck\agent-deck
 npm start
 ```
 
@@ -35,13 +35,13 @@ A shortcut to `start-hidden.vbs` in your Windows Startup folder starts the serve
 
 ## How the browser page reaches your agents
 
-The page does not run agents by itself. The agents run inside the Claude app, where they have their tools, their connectors and their permission prompts.
+Agents in the Codex CLI, on a local model or on an API are run by the deck's server itself, so they need no Claude app (see [Agents on other models](#agents-on-other-models) and [the Codex CLI](#run-an-agent-in-another-agent-app-the-codex-cli)). Claude agents run inside the Claude app, where they have their tools, their connectors and their permission prompts:
 
 1. You send a mission in the browser. The local server puts it in a queue.
 2. The Sortie panel in the Claude app asks the server every two seconds: "any missions?" It takes the mission and starts the agent in that session.
 3. The panel sends back what the agent says it is doing, and its report when it is done. The page shows both in the agent's chat.
 
-So the Claude app must be open with the Sortie panel loaded. The bottom-left corner of the page shows this:
+So for Claude agents, the Claude app must be open with the Sortie panel loaded. The bottom-left corner of the page shows this:
 
 - **Linked to Claude:** connected. Missions start right away.
 - **Not linked:** not connected. Missions you send wait, and start when the link is back.
